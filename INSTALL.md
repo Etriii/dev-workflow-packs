@@ -1,5 +1,7 @@
 # Installation
 
+The [skill catalog](SKILL_CATALOG.md) lists exact names and per-skill setup. For source-backed explanations of unresolved review/planning questions, select [clarify](packs/developer-skills/skills/clarify/README.md); it needs no runtime kit and uses chat only.
+
 ## Direct installation with npx (recommended)
 
 Ordinary skills install directly from GitHub through npx. You do not need to clone this collection or find a local Python script first. Install [Node.js 22.20+](https://nodejs.org/en/download), which supplies npm/npx, and [Git](https://git-scm.com/downloads) for repository fallback. Remote installation needs network access to npm and GitHub. Open a fresh terminal after installing missing tools.

@@ -1,0 +1,8 @@
+schema_version = 1
+skill_id = "clarify"
+name = "clarify"
+version = "0.1.0"
+capabilities = ["requirements-clarification", "decision-explanation", "evidence-mapping"]
+compatible_agents = []
+license_status = "UNDECIDED"
+provenance = "local-authored"

@@ -13,6 +13,7 @@ Public skills work without PhasePilot. Use these stages when the corresponding n
 | When | Skills | Expected result |
 |---|---|---|
 | The task needs clarification | `prompt-intake` | Versioned questions, recommendations, custom answers and a concrete next action. |
+| Review or planning questions need clearer evidence and examples | `clarify` | Understandable decision blocks, options and consequences; missing facts stay pending. Works standalone or with an explicitly selected review/planning skill, without adding a mandatory stage. |
 | Informal feedback or a PDF needs application-grounded review before planning | `request-review` | Categorized requests, current-behavior evidence, decisions and an optional reviewed-requirements handoff. `--client [--detailed]` presents the identified review as neutral revision statements with original wording, deliverables, proposed details and complete Q&A; it starts no investigation or implementation. |
 | A Markdown plan, PDF brief or new task needs planning | `implementation-plan` | Balanced defaults to compact phase folders, selective reading and safe-split assessment. Detailed/Light remain explicit. Later selected tasks complete owned implementation/checks, record reversible decisions and recommend the next exact prompt; named integration handles combined checks and guarded worktree cleanup. Planning never executes Git changes. |
 | An implementation plan needs review | `plan-review`; optionally `critical-review` or `deep-critique` | Coverage, dependency findings and justified changes. Choose a short planning challenge or a broader assessment as needed. |
@@ -34,6 +35,8 @@ $blocker-check Check unresolved decisions for the selected feature in docs/plan.
 ```
 
 A review does not authorize implementation. Each invocation must retain the requested scope; completing one stage does not automatically start the next.
+
+To clarify questions during request review or planning, add `Use $clarify for unresolved questions` to a request-review, plan-review or implementation-plan request. The owning skill retains its format, decision/default rules, state and checkpoints. Standalone clarification stays in chat and does not apply unanswered defaults. See the [copyable paired examples and complete interface](../packs/developer-skills/skills/clarify/README.md#pair-with-review-and-planning). Use implementation-plan to plan a request; plan-review assesses an existing plan or reviewed requirements. There is no separate request-plan command.
 
 ## UI and UX improvements with optional review/previews
 

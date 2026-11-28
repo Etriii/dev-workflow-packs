@@ -6,7 +6,7 @@ Install directly with `npx skills` using Node.js 22.20+ and npm; ordinary skills
 
 | Pack | Skills | Purpose |
 |---|---:|---|
-| [Developer Skills](packs/developer-skills/README.md) | 34 | Prompt intake, implementation packages, planning, UI/UX and mobile improvements, reports, system settings, reviews and handoff |
+| [Developer Skills](packs/developer-skills/README.md) | 35 | Prompt intake, implementation packages, planning, UI/UX and mobile improvements, reports, system settings, reviews and handoff |
 | [Ultimate QA](packs/ultimate-qa/README.md) | 9 | Versioned QA reviews, specialist checks and optional client documents |
 
 Each skill has a README covering its purpose, installation, usage and prerequisites. Browse the [skill catalog](SKILL_CATALOG.md) or read [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
@@ -21,7 +21,7 @@ Categories describe what a skill helps you do; packs select what you install. Th
 
 | Category | Use it to |
 |---|---|
-| [Planning and decisions](SKILL_CATALOG.md#planning-and-decisions) | Clarify tasks, review plans, resolve blockers and manage plan versions. |
+| [Planning and decisions](SKILL_CATALOG.md#planning-and-decisions) | Clarify tasks and review decisions with source evidence and examples, review plans, resolve blockers and manage plan versions. |
 | [Critique and evaluation](SKILL_CATALOG.md#critique-and-evaluation) | Challenge assumptions and assess ideas, plans or other work. |
 | [Engineering reviews](SKILL_CATALOG.md#engineering-reviews) | Review architecture, UI, backend, databases, security and business rules. |
 | [UI and UX design](SKILL_CATALOG.md#ui-and-ux-design) | Audit pages, choose interface improvements, compare wireframes and implement approved or autonomous changes. |
