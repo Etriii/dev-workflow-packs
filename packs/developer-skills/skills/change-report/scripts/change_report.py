@@ -81,7 +81,7 @@ def untracked(root: Path) -> set[str]:
 
 
 def working_names(root: Path) -> set[str]:
-    raw = git(root, "diff", "--name-only", "-z", "HEAD", check=False)
+    raw = git(root, "diff", "--no-renames", "--name-only", "-z", "HEAD", check=False)
     if head(root) is None:
         raw = git(root, "ls-files", "-z")
     return {path_text(p) for p in raw.split(b"\0") if p and safe_file(path_text(p))} | untracked(root)
@@ -102,7 +102,13 @@ def changed_names(root: Path, before: str | None, after: str | None) -> set[str]
     if before == after:
         return set()
     old, new = before or EMPTY_TREE, after or EMPTY_TREE
-    raw = git(root, "diff", "--name-status", "-z", "--find-renames", old, new)
+    if after == "index":
+        targets = ("--cached", old)
+    elif before == "index" and after == "working":
+        targets = ()
+    else:
+        targets = (old, new)
+    raw = git(root, "diff", "--name-status", "-z", "--find-renames", *targets)
     parts = raw.split(b"\0")
     names: set[str] = set()
     index = 0
@@ -185,7 +191,9 @@ def line_ranges(old: bytes | dict | None, new: bytes | dict | None) -> tuple[lis
 
 
 def evidence(root: Path, before: str | None, after: str | None, scope: str, record: dict | None) -> dict:
-    if scope == "session":
+    if scope in ("staged", "unstaged"):
+        candidates = changed_names(root, before, after)
+    elif scope == "session":
         candidates = changed_names(root, before, head(root)) | working_names(root) | set(record["dirty"])
     elif after == "working":
         candidates = changed_names(root, before, head(root)) | working_names(root)
@@ -198,8 +206,10 @@ def evidence(root: Path, before: str | None, after: str | None, scope: str, reco
             continue
         if record and name in record.get("omitted", []):
             continue
-        old = stored_file(record, name) if record and name in record["dirty"] else tracked_at(root, before, name)
-        new = current_file(root, name) if after == "working" else tracked_at(root, after, name)
+        old = (staged_file(root, name) if scope == "unstaged" else
+               stored_file(record, name) if record and name in record["dirty"] else tracked_at(root, before, name))
+        new = (staged_file(root, name) if after == "index" else
+               current_file(root, name) if after == "working" else tracked_at(root, after, name))
         staged = record.get("staged", {}).get(name) if record else None
         if record and name in record.get("staged", {}) and (same_content(staged, new) or same_lines(staged, new)):
             continue
@@ -340,6 +350,17 @@ def start(args: argparse.Namespace, repos: list[tuple[str, Path]]) -> dict:
 
 def inspect(args: argparse.Namespace, repos: list[tuple[str, Path]]) -> dict:
     scope = args.scope
+    if args.staged or args.unstaged:
+        if scope not in ("auto", "working"):
+            raise ReportError("--staged/--unstaged conflict with latest or session scope")
+        if args.to_rev is not None or args.repo_to:
+            raise ReportError("--staged/--unstaged conflict with --to and --repo-to")
+        if args.unstaged and (args.from_rev is not None or args.repo_from):
+            raise ReportError("--unstaged compares the index with the worktree; it conflicts with --from and --repo-from")
+    if args.from_rev is not None and not args.from_rev.strip():
+        raise ReportError("--from requires a nonempty revision")
+    if args.to_rev is not None and not args.to_rev.strip():
+        raise ReportError("--to requires a nonempty revision")
     if args.to_rev and not args.from_rev and not args.repo_from:
         raise ReportError("--to requires --from")
     if (args.from_rev or args.to_rev or args.repo_from or args.repo_to) and scope != "auto":
@@ -356,6 +377,8 @@ def inspect(args: argparse.Namespace, repos: list[tuple[str, Path]]) -> dict:
     names = {name for name, _ in repos}
     if (set(from_overrides) | set(to_overrides)) - names:
         raise ReportError("Revision override names must match selected repositories")
+    if args.staged or args.unstaged:
+        scope = "staged" if args.staged else "unstaged"
     session = None
     if scope in ("session", "auto") and args.token:
         file = state_dir() / "runs" / f"{args.token}.json"
@@ -378,6 +401,11 @@ def inspect(args: argparse.Namespace, repos: list[tuple[str, Path]]) -> dict:
             before, after = record["head"], "working"
         elif scope == "working":
             before, after = current, "working"
+        elif scope == "staged":
+            source = from_overrides.get(name, args.from_rev)
+            before, after = revision(root, source) if source else current, "index"
+        elif scope == "unstaged":
+            before, after = "index", "working"
         elif scope == "latest":
             if current is None:
                 raise ReportError(f"No commits for latest in {name}")
@@ -388,7 +416,7 @@ def inspect(args: argparse.Namespace, repos: list[tuple[str, Path]]) -> dict:
             if not source:
                 raise ReportError(f"Missing --from for {name}")
             before = revision(root, source)
-            target = to_overrides.get(name, args.to_rev or "HEAD")
+            target = to_overrides.get(name, args.to_rev or "working")
             after = "working" if target == "working" else revision(root, target)
         row = evidence(root, before, after, scope, record)
         row["name"] = name
@@ -404,8 +432,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scope", choices=("auto", "working", "latest", "session"), default="auto")
     parser.add_argument("--project")
     parser.add_argument("--all", action="store_true")
-    parser.add_argument("--from", dest="from_rev")
-    parser.add_argument("--to", dest="to_rev")
+    parser.add_argument("--from", dest="from_rev", help="Starting commit; target defaults to current files")
+    parser.add_argument("--to", dest="to_rev", help="Target commit or working; use HEAD for committed changes only")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--staged", action="store_true", help="Compare HEAD (or --from) with the index")
+    selection.add_argument("--unstaged", action="store_true", help="Compare the index with tracked worktree files")
     parser.add_argument("--repo-from", action="append", default=[])
     parser.add_argument("--repo-to", action="append", default=[])
     parser.add_argument("--token")
@@ -414,6 +445,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.action == "help":
             parser.print_help(); return 0
+        if args.action != "inspect" and (args.staged or args.unstaged):
+            raise ReportError("--staged/--unstaged require inspect")
         if args.action == "project":
             data = load_projects()
             if args.project_action == "list":

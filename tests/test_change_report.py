@@ -136,6 +136,47 @@ class ChangeReportTests(unittest.TestCase):
         self.assertEqual(row["repositories"][0]["changes"], [])
         self.assertTrue(row["empty"])
 
+    def test_bare_with_retained_baseline_covers_whole_conversation_across_reports(self):
+        self.write(self.repo, "base.txt", "base\n")
+        self.commit(self.repo)
+        self.write(self.repo, "prior.txt", "pre-existing\n")
+        started = self.run_helper("start", "--context", "whole-conversation")
+        baseline = self.home / "runs" / f"{started['token']}.json"
+        original = baseline.read_bytes()
+        self.write(self.repo, "first.txt", "first task\n")
+        self.commit(self.repo)
+        self.write(self.repo, "second.txt", "second task\n")
+        self.commit(self.repo)
+        self.write(self.repo, "staged.txt", "staged\n")
+        self.git(self.repo, "add", "staged.txt")
+        self.write(self.repo, "base.txt", "unstaged\n")
+        self.write(self.repo, "new.txt", "untracked\n")
+        args = ("--token", started["token"], "--context", "whole-conversation")
+        report = self.run_helper(*args)
+        self.assertEqual(report["scope"], "session")
+        paths = {item["path"] for item in report["repositories"][0]["changes"]}
+        self.assertEqual(paths, {"first.txt", "second.txt", "staged.txt", "base.txt", "new.txt"})
+        self.assertEqual(self.run_helper(*args), report)
+        self.run_helper("start", "--context", "later-task")
+        self.write(self.repo, "later.txt", "later task\n")
+        row = self.run_helper(*args)["repositories"][0]
+        self.assertEqual({item["path"] for item in row["changes"]}, paths | {"later.txt"})
+        self.assertEqual(baseline.read_bytes(), original)
+
+    def test_fresh_bare_includes_staged_and_unstaged_without_adopting_old_baseline(self):
+        self.write(self.repo, "staged.txt", "base\n")
+        self.write(self.repo, "unstaged.txt", "base\n")
+        self.commit(self.repo)
+        self.write(self.repo, "staged.txt", "prior session\n")
+        self.git(self.repo, "add", "staged.txt")
+        self.run_helper("start", "--context", "another-conversation")
+        self.write(self.repo, "unstaged.txt", "current\n")
+        self.write(self.repo, "new.txt", "untracked\n")
+        report = self.run_helper()
+        self.assertEqual(report["scope"], "working")
+        paths = {item["path"] for item in report["repositories"][0]["changes"]}
+        self.assertEqual(paths, {"staged.txt", "unstaged.txt", "new.txt"})
+
     def test_direct_revisions_working_renames_deletions_and_empty(self):
         self.write(self.repo, "old.txt", "alpha\nbeta\n")
         self.write(self.repo, "remove.txt", "gone\n")
@@ -177,6 +218,137 @@ class ChangeReportTests(unittest.TestCase):
         self.assertIn("conflicts", self.run_helper("--all", "--project", "product", ok=False))
         external.rename(self.base / "moved")
         self.assertIn("selection incomplete", self.run_helper("--project", "product", ok=False))
+
+    def test_from_defaults_to_current_result_and_head_remains_explicit(self):
+        for name in ("committed.txt", "staged.txt", "unstaged.txt", "reversed.txt"):
+            self.write(self.repo, name, "base\n")
+        first = self.commit(self.repo)
+        self.write(self.repo, "committed.txt", "committed\n")
+        second = self.commit(self.repo)
+        self.write(self.repo, "staged.txt", "staged\n")
+        self.write(self.repo, "reversed.txt", "staged\n")
+        self.git(self.repo, "add", "staged.txt", "reversed.txt")
+        self.write(self.repo, "reversed.txt", "base\n")
+        self.write(self.repo, "unstaged.txt", "unstaged\n")
+        self.write(self.repo, "untracked.txt", "new\n")
+        index = self.git(self.repo, "ls-files", "-s")
+        status = self.git(self.repo, "status", "--porcelain")
+        report = self.run_helper("--from", first)
+        self.assertEqual(report, self.run_helper("--from", first, "--to", "working"))
+        row = report["repositories"][0]
+        self.assertTrue(row["working"])
+        self.assertEqual({item["path"] for item in row["changes"]},
+                         {"committed.txt", "staged.txt", "unstaged.txt", "untracked.txt"})
+        committed = self.run_helper("--from", first, "--to", "HEAD")["repositories"][0]
+        self.assertFalse(committed["working"])
+        self.assertEqual(committed["to"], second)
+        self.assertEqual([item["path"] for item in committed["changes"]], ["committed.txt"])
+        self.assertEqual(self.git(self.repo, "ls-files", "-s"), index)
+        self.assertEqual(self.git(self.repo, "status", "--porcelain"), status)
+
+    def test_staged_and_unstaged_use_separate_snapshots_without_mutation(self):
+        self.write(self.repo, "edit.txt", "base\n")
+        self.write(self.repo, "delete.txt", "delete\n")
+        self.commit(self.repo)
+        self.write(self.repo, "edit.txt", "base\nstaged\n")
+        self.write(self.repo, "added.txt", "added\n")
+        self.git(self.repo, "add", "edit.txt", "added.txt")
+        self.write(self.repo, "edit.txt", "base\nstaged\nunstaged\n")
+        self.write(self.repo, "added.txt", "added\nunstaged\n")
+        (self.repo / "delete.txt").unlink()
+        self.write(self.repo, "untracked.txt", "untracked\n")
+        index = self.git(self.repo, "ls-files", "-s")
+        status = self.git(self.repo, "status", "--porcelain")
+        staged = self.run_helper("--staged")
+        self.assertEqual(staged, self.run_helper("--scope", "working", "--staged"))
+        row = staged["repositories"][0]
+        self.assertEqual((row["scope"], row["to"], row["working"]), ("staged", "index", False))
+        changes = {item["path"]: item for item in row["changes"]}
+        self.assertEqual(set(changes), {"edit.txt", "added.txt"})
+        self.assertEqual(changes["edit.txt"]["new_lines"], ["2–2"])
+        self.assertEqual(changes["added.txt"]["new_lines"], ["1–1"])
+        unstaged = self.run_helper("--unstaged")
+        self.assertEqual(unstaged, self.run_helper("--unstaged", "--scope", "working"))
+        row = unstaged["repositories"][0]
+        self.assertEqual((row["scope"], row["from"], row["working"]), ("unstaged", "index", True))
+        changes = {item["path"]: item for item in row["changes"]}
+        self.assertEqual(set(changes), {"edit.txt", "added.txt", "delete.txt"})
+        self.assertEqual(changes["edit.txt"]["new_lines"], ["3–3"])
+        self.assertEqual(changes["added.txt"]["new_lines"], ["2–2"])
+        self.assertEqual(changes["delete.txt"]["status"], "Deleted")
+        self.assertEqual(self.git(self.repo, "ls-files", "-s"), index)
+        self.assertEqual(self.git(self.repo, "status", "--porcelain"), status)
+
+    def test_staged_from_includes_commits_and_preserves_renames_and_deletions(self):
+        self.write(self.repo, "old.txt", "alpha\nbeta\n")
+        self.write(self.repo, "delete.txt", "gone\n")
+        first = self.commit(self.repo)
+        self.write(self.repo, "committed.txt", "committed\n")
+        self.commit(self.repo)
+        self.git(self.repo, "mv", "old.txt", "renamed.txt")
+        self.git(self.repo, "rm", "delete.txt")
+        self.write(self.repo, "committed.txt", "unstaged\nextra\n")
+        self.write(self.repo, "untracked.txt", "untracked\n")
+        rows = self.run_helper("--from", first, "--staged")["repositories"][0]["changes"]
+        self.assertEqual({item["status"] for item in rows}, {"Added", "Deleted", "Renamed"})
+        rename = next(item for item in rows if item["status"] == "Renamed")
+        self.assertEqual((rename["old_path"], rename["path"]), ("old.txt", "renamed.txt"))
+        self.assertEqual(next(item for item in rows if item["path"] == "committed.txt")["new_lines"], ["1–1"])
+        current = self.run_helper("--from", first)["repositories"][0]["changes"]
+        rename = next(item for item in current if item["status"] == "Renamed")
+        self.assertEqual((rename["old_path"], rename["path"]), ("old.txt", "renamed.txt"))
+
+    def test_index_selections_before_first_commit_and_when_empty(self):
+        self.assertTrue(self.run_helper("--staged")["empty"])
+        self.assertTrue(self.run_helper("--unstaged")["empty"])
+        self.write(self.repo, "new.txt", "staged\n")
+        self.git(self.repo, "add", "new.txt")
+        self.write(self.repo, "new.txt", "staged\nunstaged\n")
+        self.write(self.repo, ".env", "PASSWORD=secret\n")
+        self.git(self.repo, "add", ".env")
+        rows = self.run_helper("--staged")["repositories"][0]["changes"]
+        self.assertEqual([item["path"] for item in rows], ["new.txt"])
+        self.assertEqual(rows[0]["new_lines"], ["1–1"])
+        self.assertEqual(rows[0]["status"], "Added")
+        rows = self.run_helper("--unstaged")["repositories"][0]["changes"]
+        self.assertEqual(rows[0]["new_lines"], ["2–2"])
+        (self.repo / "new.txt").unlink()
+        self.assertEqual(self.run_helper("--unstaged")["repositories"][0]["changes"][0]["status"], "Deleted")
+
+    def test_index_selections_reject_conflicting_scopes_and_empty_revisions(self):
+        for args in (
+            ("--staged", "--unstaged"),
+            ("--scope", "latest", "--staged"),
+            ("--scope", "session", "--unstaged"),
+            ("--from", "HEAD", "--to", "working", "--staged"),
+            ("--repo-to", "app=HEAD", "--staged"),
+            ("--from", "HEAD", "--unstaged"),
+            ("--repo-from", "app=HEAD", "--unstaged"),
+            ("start", "--staged", "--context", "task"),
+            ("project", "list", "--unstaged"),
+            ("--from", ""),
+            ("--from", "HEAD", "--to", ""),
+            ("--from", "HEAD", "--staged", "--unknown"),
+        ):
+            with self.subTest(args=args):
+                self.run_helper(*args, ok=False)
+
+    def test_multiple_repositories_default_targets_and_index_baselines(self):
+        external = self.make_repo("Independent backend")
+        for repo in (self.repo, external):
+            self.write(repo, "flow.txt", "base\n")
+            self.commit(repo)
+            self.write(repo, "flow.txt", "base\nstaged\n")
+            self.git(repo, "add", "flow.txt")
+            self.write(repo, "flow.txt", "base\nstaged\nunstaged\n")
+        self.run_helper("project", "set", "--project", "product", f"frontend={self.repo}", f"backend={external}")
+        rows = self.run_helper("--project", "product", "--from", "HEAD")["repositories"]
+        self.assertTrue(all(row["working"] and row["changes"][0]["new_lines"] == ["2–3"] for row in rows))
+        rows = self.run_helper("--project", "product", "--staged", "--repo-from", "frontend=HEAD")["repositories"]
+        self.assertTrue(all(row["changes"][0]["new_lines"] == ["2–2"] for row in rows))
+        rows = self.run_helper("--all", "--unstaged")["repositories"]
+        self.assertTrue(all(row["changes"][0]["new_lines"] == ["3–3"] for row in rows))
+        self.assertIn("Invalid revision", self.run_helper("--project", "product", "--staged", "--from", "missing", ok=False))
 
     def test_no_commits_working_and_secret_snapshot_limit(self):
         self.assertIn("No commits", self.run_helper("--scope", "latest", ok=False))

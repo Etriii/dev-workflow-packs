@@ -4,6 +4,10 @@
 
 - Add independent skill release metadata, immutable per-skill Git resolution, explicit version installs, pin/unpin and installed rollback through the recorded transaction lifecycle. Add project/global status and a native checkbox update picker with original-source, local-edit, legacy-ownership and QA support-snapshot protections. CLI 0.2.0 remains separate from collection and skill versions; no release tags or publication are implied. Document higher corrective releases that restore behavior without rewriting published history.
 
+- Make bare change-report requests prefer the overall current conversation's evidenced implementation, retain scope across repeated reports and handoffs, and fall back to combined uncommitted work in fresh conversations without adopting unrelated stored baselines.
+
+- Make change-report `--from <revision>` default to current files, including staged/unstaged results and relevant untracked files; retain `--to HEAD` for committed-only comparisons and add `--staged` and `--unstaged` selections.
+
 - Add a local npm-installed `dev-packs` command for skill/pack installation, scoped updates and removal, CLI self-update/uninstall and transaction recovery. Reuse recorded Python ownership, checksums and atomic multi-pack commits; retain matching QA support snapshots outside the npm package and preserve npx ownership and local edits.
 
 - Separate implementation-plan prerequisites, task acceptance and release gates; add baseline/repair ownership checks for new packages, root-cause triage, bounded stabilization requests and new-versus-historical evidence handoffs while preserving saved package authority.

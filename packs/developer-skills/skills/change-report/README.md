@@ -112,8 +112,12 @@ $change-report working
 $change-report session
 $change-report start
 $change-report --from <revision>
+$change-report --from <revision> --to HEAD
 $change-report --from <revision> --to <revision>
 $change-report --from <revision> --to working
+$change-report --staged
+$change-report --from <revision> --staged
+$change-report --unstaged
 $change-report detailed --group page
 $change-report --project <alias>
 $change-report --all
@@ -125,17 +129,53 @@ $change-report help
 
 Replace angle-bracket placeholders with actual revision, configured alias and paths. `--group role` also works. `detailed` and options can be combined in any sensible order, for example `$change-report detailed session --project storefront --group role --verify`. `--save` writes only the selected brief or detailed Markdown format to the specified path, without automatic report files. It does not overwrite an existing file without explicit permission. `--verify` may run relevant focused checks; without it, the skill only reports checks it can substantiate from existing evidence. `help` only explains commands.
 
-Bare invocation uses a matching current task baseline, otherwise current uncommitted changes, otherwise the latest local commit. `working` includes staged, unstaged and relevant untracked files. `latest` uses the first parent of a merge commit and the empty tree for an initial commit. `--from A` compares A with HEAD; `--from A --to B` compares snapshots directly; `--to working` uses the worktree. Invalid revisions, no commits for `latest`, no matched baseline for `session`, and empty diffs are reported explicitly. Branches are never changed or fetched.
+Bare invocation first reports the overall current conversation's implemented changes when retained evidence can identify them. In a fresh conversation without that evidence, it selects current uncommitted changes, otherwise the latest local commit. `working` explicitly selects all staged, unstaged and relevant untracked results regardless of conversation attribution. `latest` uses the first parent of a merge commit and the empty tree for an initial commit. `--from A` now compares A with the current files, just like `--from A --to working`; add `--to HEAD` to retain the earlier committed-only behavior. `--from A --to B` compares snapshots directly, not their merge base. A is the starting snapshot, so its own changes are excluded. Invalid revisions, no commits for `latest`, no matched baseline for `session`, and empty diffs are reported explicitly. Branches are never changed or fetched.
+
+### Bare requests in fresh and ongoing conversations
+
+Use the same chat request in either case:
+
+```text
+$change-report
+```
+
+| Available context | Selected changes |
+| --- | --- |
+| Fresh conversation without implementation history or a retained baseline | All current staged/unstaged tracked results and relevant untracked files; latest local commit if the worktree is clean. |
+| Ongoing or reopened conversation with retained implementation evidence | Overall implemented changes from that conversation, including earlier tasks, commits and remaining uncommitted work; exclude unrelated pre-existing work. |
+| Matching baseline recorded before the conversation's implementation | Compare that baseline with current integrated code; retain its token/context across tasks and handoffs. |
+
+An earlier report does not reset the starting point. Subsequent bare requests cover the whole conversation, not just changes since its last answer or newest task. Existing written summaries help locate work but must be checked against edits, diffs, commits and current source; discussion and planned work are not completed changes. A new conversation does not inherit another conversation's scope from old baseline files alone. Carry the identified handoff and token/context to continue it there.
+
+If no baseline was recorded, the agent can reconstruct scope from retained pre-change Git evidence and actual edits/commits. No manual `start` is required for that evidence-backed bare report. Attribution is limited when the history is missing or mixed edits cannot be separated; the report states that limit instead of silently including unrelated work. It cannot recover an accurate starting snapshot merely by recording `start` after the edits. Explicit `session` retains its stricter token/context requirement. Explicit `working`, revision scopes and staged/unstaged filters override this automatic selection.
+
+### Choose current, staged or unstaged changes
+
+From the target repository in agent chat, replace `<revision>` with a local commit hash, tag or branch. Python 3.11+ and Git must be available. No baseline setup is needed for these comparisons:
+
+| Request | Comparison |
+| --- | --- |
+| `$change-report --from <revision>` | That commit to current files: committed changes since it, staged/unstaged tracked results and relevant untracked files. `--to working` remains an explicit equivalent. |
+| `$change-report --from <revision> --to HEAD` | That commit to HEAD; excludes all uncommitted work. |
+| `$change-report --staged` | HEAD to index; only staged changes. Before the first commit, the baseline is the empty tree. |
+| `$change-report --from <revision> --staged` | That commit to index; includes committed changes since it and current staged changes. |
+| `$change-report --unstaged` | Index to tracked current files; includes unstaged edits/deletions and edits to staged additions, excludes untracked files. |
+
+The default uses the final file contents. If an unstaged edit reverses a staged edit, the two can cancel in the report. Use `--staged` to inspect the index version separately. Generated, ignored and sensitive paths remain excluded under the existing scope rules. Staged interpretation reads index versions, which can differ from current files. Checks run with `--verify` execute against current files; they do not prove a differing index or historical snapshot.
+
+`--staged` and `--unstaged` are mutually exclusive. Either can accompany `working` or replace automatic scope, but cannot accompany `latest`, `session`, `start`, `--to` or `--repo-to`. `--unstaged` also rejects `--from` and `--repo-from`: unstaged work is defined relative to the index. These selections support `detailed`, grouping, project selection, plan comparison, verification and saving under the same rules as other report scopes. Empty revision arguments, unknown options and competing scopes are errors; no fallback silently changes the request.
+
+All comparisons read the selected repositories without staging, committing or changing application files. They stop after the report unless `--save` requests a Markdown file or `--verify` authorizes focused checks under the target's rules. Rerun the same request to refresh it; no resume token is required. With no commits, staged and unstaged comparisons work, but explicit commit revisions do not.
 
 ### Record a task baseline
 
-Before implementation, request `$change-report start`. The agent gives the helper a specific task/run context and retains its returned token. After work, use `$change-report session`; it must match the token, context and repository set. `start` records hashes of pre-existing index and worktree lines so later reports can separate them from task edits without storing source content. When those states differ, marked rows need review before attribution. State lives under the invoking repository's Git metadata in `change-report/`, or the deliberately set `CHANGE_REPORT_HOME`; it never stashes or changes the index/worktree. A missing or stale baseline cannot be recovered as an accurate session report. Re-run `start` before a new task, and carry its token into any handoff.
+Before implementation, request `$change-report start`. The agent gives the helper a specific conversation/task context and retains its returned token. After work, use `$change-report session`; it must match the token, context and repository set. `start` records hashes of pre-existing index and worktree lines so later reports can separate them from task edits without storing source content. When those states differ, marked rows need review before attribution. State lives under the invoking repository's Git metadata in `change-report/`, or the deliberately set `CHANGE_REPORT_HOME`; it never stashes or changes the index/worktree. A missing or stale baseline cannot be recovered as an accurate explicit `session` report. Additional tasks can record separate baselines, but retain the earliest baseline covering the whole conversation for bare reports and carry all needed token/context pairs into any handoff. Installation creates no automatic session-start hook.
 
 ### Several repositories
 
 In agent chat, request `Configure change-report project storefront: frontend="D:\Work\Store\frontend" backend="D:\Work\Store\backend" notifications="E:\Services\Notify".` The agent runs `project set --project storefront name=PATH ...` using the bundled helper. `project list` shows configured aliases. Definitions live in the invoking repository's Git metadata. Nearby paths are saved relative to that configuration; external paths stay absolute. The agent validates every selected repository and deduplicates paths to one Git worktree. `--project storefront` reports that project; `--all` reports every project configured in this workspace, in separate project sections. If a member is unavailable, fix its path or configuration and rerun; no partial report is presented as complete.
 
-Independent histories can use `$change-report --project storefront --from main --repo-from frontend=v2 --repo-from backend=release-7`, or `--repo-to NAME=REV` for targets. Names match configured members; with `--all`, prefix each name as `alias/member`. A common revision must resolve in every member without an override. `--all` and `--project` conflict. No recursive machine scan occurs.
+Independent histories can use `$change-report --project storefront --from main --repo-from frontend=v2 --repo-from backend=release-7`, or `--repo-to NAME=REV` for targets. Without a target, each member uses its own current worktree. `--staged` supports common `--from` and repeated `--repo-from` baselines; members without either use their own HEAD. `--unstaged` uses each member's index and accepts no revision options. Names match configured members; with `--all`, prefix each name as `alias/member`. A common revision must resolve in every member without an override. `--all` and `--project` conflict. No recursive machine scan occurs.
 
 ### Implementation plan
 
