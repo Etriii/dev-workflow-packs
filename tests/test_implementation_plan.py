@@ -39,6 +39,12 @@ class PackageStoreTests(unittest.TestCase):
     def init_git(self):
         self.git("init", "-q")
 
+    def verification(self, tasks=("P01",)):
+        return {"version": 1, "checks": [
+            {"id": f"{task}-history", "kind": "acceptance", "owner": task,
+             "condition": "Request history remains scoped to its owner", "blocks": [task]}
+            for task in tasks], "inherited_failures": [], "unverified_assumptions": []}
+
     def save_complete(self, package):
         """Build a flat schema-3 fixture to keep legacy compatibility exercised."""
         (package / "prompts").mkdir(exist_ok=True)
@@ -58,6 +64,8 @@ class PackageStoreTests(unittest.TestCase):
         metadata = json.loads((package / ".package.json").read_text(encoding="utf-8"))
         metadata.update(schema_version=3, profile="detailed", parallel_mode="off")
         metadata["phases"] = {"P01": "P01_BUILD.md"}
+        if "verification" in metadata:
+            metadata["verification"] = self.verification()
         if metadata["schema_version"] >= 3:
             metadata["dependencies"] = {"P01": []}
         metadata["skill_assignments"] = {
@@ -336,6 +344,7 @@ class PackageStoreTests(unittest.TestCase):
         data = json.loads((package / ".package.json").read_text(encoding="utf-8"))
         data["phases"]["P02"] = "P02_VERIFY.md"
         data["dependencies"]["P02"] = ["P01"]
+        data["verification"] = self.verification(data["phases"])
         (package / ".package.json").write_text(json.dumps(data), encoding="utf-8")
         self.assertEqual(store.inspect(package)["errors"], [])
         with self.assertRaisesRegex(ValueError, "within --max-phases"):
@@ -428,7 +437,7 @@ class PackageStoreTests(unittest.TestCase):
         for agent_dir in (".agents", ".claude"):
             installed = self.root / agent_dir / "skills/implementation-plan/assets/config.json"
             self.assertEqual(installed.read_bytes(), source.read_bytes())
-            for relative in ("references/balanced-planning.md", "references/execution.md", "references/light-planning.md", "references/parallel-planning.md", "scripts/package_store.py"):
+            for relative in ("references/balanced-planning.md", "references/execution.md", "references/verification.md", "references/light-planning.md", "references/parallel-planning.md", "scripts/package_store.py"):
                 self.assertEqual((installed.parent.parent / relative).read_bytes(), (SCRIPT.parent.parent / relative).read_bytes())
 
     def test_cli_accepts_auto_commit_policy(self):
@@ -477,6 +486,8 @@ class PackageStoreTests(unittest.TestCase):
             (package / store.ORIGINAL_PLAN).write_text("# Preserve request history\n", encoding="utf-8")
         metadata = json.loads((package / ".package.json").read_text())
         metadata.update(phases={"P01": "PLAN.md#P01"}, dependencies={"P01": []}, status="ready")
+        if "verification" in metadata:
+            metadata["verification"] = self.verification()
         (package / ".package.json").write_text(json.dumps(metadata), encoding="utf-8")
 
     def save_parallel(self, package, worktrees=False):
@@ -496,6 +507,8 @@ class PackageStoreTests(unittest.TestCase):
                 "owned_paths": [f"src/{phase}.py"], "write_resources": [f"test-db:{phase}"],
                 "read_set": ["PLAN.md", "CONTRACTS.md"], "reason": f"Own {phase}'s isolated component.",
             }
+        if "verification" in metadata:
+            metadata["verification"] = self.verification(metadata["phases"])
         if worktrees:
             base = self.git("rev-parse", "HEAD")
             for phase in ("P01", "P02"):
@@ -760,8 +773,148 @@ class PackageStoreTests(unittest.TestCase):
         metadata["skill_assignments"] = {
             name: {"phases": list(metadata["phases"]), "reason": "Own the selected task"}
             for name in metadata["skills"]}
+        if "verification" in metadata:
+            metadata["verification"] = self.verification(metadata["phases"])
         (package / ".package.json").write_text(json.dumps(metadata), encoding="utf-8")
         return metadata
+
+    def test_verification_contract_requires_owned_acceptance_in_every_profile(self):
+        for profile in store.PROFILES:
+            with self.subTest(profile=profile):
+                package = Path(store.start(self.root, profile, profile=profile)["package"])
+                save = {"balanced": self.save_balanced, "detailed": self.save_complete,
+                        "light": self.save_light}[profile]
+                save(package)
+                data = json.loads((package / ".package.json").read_text())
+                data["verification"]["checks"] = []
+                (package / ".package.json").write_text(json.dumps(data))
+                self.assertTrue(any("acceptance missing" in error for error in store.inspect(package)["errors"]))
+
+    def failure_group(self, **changes):
+        group = {"root_cause": "Legacy notification recipient lookup", "classification": "existing_product_defect",
+                 "checks": ["release"], "evidence": "Historical run; inheritance not independently confirmed",
+                 "disposition": "needs_authorization", "repair_owner": None}
+        group.update(changes)
+        return group
+
+    def test_inherited_global_gate_cannot_be_ready_without_authorized_repair(self):
+        package = Path(store.start(self.root, "History")["package"])
+        data = self.save_balanced(package)
+        contract = data["verification"]
+        contract["checks"].append({"id": "release", "kind": "combined_release", "owner": "P01",
+                                    "condition": "Full backend suite passes", "blocks": ["P01"]})
+        contract["inherited_failures"] = [self.failure_group()]
+        for disposition in ("needs_authorization", "verifier_pending", "policy_pending"):
+            contract["inherited_failures"][0]["disposition"] = disposition
+            (package / ".package.json").write_text(json.dumps(data))
+            self.assertTrue(any("without authorized repair path" in error
+                                for error in store.inspect(package)["errors"]))
+            eligibility = store.status_summary(package, data)["tasks"]["P01"]
+            self.assertFalse(eligibility["can_start_separately"])
+            self.assertEqual(eligibility["verification_blockers"], ["Legacy notification recipient lookup"])
+            output = io.StringIO()
+            with redirect_stderr(output):
+                self.assertEqual(store.main(["prompt", "--package", str(package), "--phase", "P01"]), 1)
+        contract["inherited_failures"] = [self.failure_group(disposition="authorized", repair_owner="P01",
+                                                            repair_scope="Correct the related recipient lookup")]
+        (package / ".package.json").write_text(json.dumps(data))
+        self.assertEqual(store.inspect(package)["errors"], [])
+
+    def test_release_only_failure_does_not_block_independent_task_or_rewrite_state(self):
+        package = Path(store.start(self.root, "History")["package"])
+        data = self.save_balanced(package)
+        data["verification"]["checks"].append({"id": "release", "kind": "combined_release", "owner": "P01",
+                                                "condition": "Full backend suite passes", "blocks": []})
+        data["verification"]["inherited_failures"] = [self.failure_group()]
+        data["verification"]["unverified_assumptions"] = ["Notification failure may share an older root cause"]
+        (package / ".package.json").write_text(json.dumps(data))
+        before = {p.relative_to(package): p.read_bytes() for p in package.rglob("*") if p.is_file()}
+        self.assertEqual(store.inspect(package)["errors"], [])
+        self.assertTrue(store.status_summary(package, data)["tasks"]["P01"]["can_start_separately"])
+        self.assertEqual(store.status_summary(package, data)["tasks"]["P01"]["state"], "NOT_STARTED")
+        self.assertEqual(before, {p.relative_to(package): p.read_bytes() for p in package.rglob("*") if p.is_file()})
+
+    def test_failure_groups_classify_root_causes_and_require_bounded_ownership(self):
+        data = {"verification": self.verification(), "dependencies": {"P01": []}}
+        for classification in ("current_change_regression", "existing_product_defect", "obsolete_test_fixture",
+                               "verifier_environment_defect"):
+            data["verification"]["inherited_failures"] = [self.failure_group(
+                classification=classification, checks=["P01-history"], disposition="authorized",
+                repair_owner="P01", repair_scope="Correct the settled owner-history contract")]
+            errors = []
+            store.inspect_verification(data, {"P01": "prompt"}, errors)
+            self.assertEqual(errors, [])
+        group = data["verification"]["inherited_failures"][0]
+        for changes in ({"classification": "unrelated"}, {"repair_owner": "P99"}, {"checks": ["missing"]},
+                        {"repair_scope": ""}, {"repair_owner": None}):
+            with self.subTest(changes=changes):
+                data["verification"]["inherited_failures"] = [dict(group, **changes)]
+                errors = []
+                store.inspect_verification(data, {"P01": "prompt"}, errors)
+                self.assertTrue(errors)
+        data["verification"]["inherited_failures"] = [group, dict(group, root_cause=group["root_cause"].upper())]
+        errors = []
+        store.inspect_verification(data, {"P01": "prompt"}, errors)
+        self.assertTrue(any("consolidate" in error for error in errors))
+
+    def test_unresolved_policy_cannot_be_declared_an_authorized_repair(self):
+        data = {"verification": self.verification(), "dependencies": {"P01": []}}
+        data["verification"]["checks"].append({"id": "release", "kind": "combined_release", "owner": "P01",
+                                                "condition": "Authorization policy reviewed", "blocks": []})
+        group = self.failure_group(classification="unresolved_policy", disposition="policy_pending")
+        data["verification"]["inherited_failures"] = [group]
+        errors = []
+        store.inspect_verification(data, {"P01": "prompt"}, errors)
+        self.assertEqual(errors, [])
+        group.update(disposition="authorized", repair_owner="P01", repair_scope="Remove authorization check")
+        errors = []
+        store.inspect_verification(data, {"P01": "prompt"}, errors)
+        self.assertTrue(any("policy must remain pending" in error for error in errors))
+
+    def test_downstream_stabilization_cannot_unblock_its_own_prerequisite(self):
+        data = {"verification": self.verification(("P01", "P02")),
+                "dependencies": {"P01": [], "P02": ["P01"]}}
+        group = self.failure_group(checks=["P01-history"], disposition="authorized", repair_owner="P02",
+                                   repair_scope="Repair shared history prerequisite")
+        data["verification"]["inherited_failures"] = [group]
+        errors = []
+        store.inspect_verification(data, {"P01": "one", "P02": "two"}, errors)
+        self.assertTrue(any("depends on blocked task" in error for error in errors))
+        data["dependencies"]["P02"] = []
+        errors = []
+        store.inspect_verification(data, {"P01": "one", "P02": "two"}, errors)
+        self.assertTrue(any("prerequisite dependency path" in error for error in errors))
+        data["dependencies"]["P02"] = ["P01"]
+        group.update(checks=["P02-history"], repair_owner="P01")
+        errors = []
+        store.inspect_verification(data, {"P01": "one", "P02": "two"}, errors)
+        self.assertEqual(errors, [])
+
+    def test_revision_preserves_saved_verification_and_legacy_absence(self):
+        package = Path(store.start(self.root, "History")["package"])
+        data = self.save_balanced(package)
+        data["verification"]["unverified_assumptions"] = ["Full suite baseline not established"]
+        (package / ".package.json").write_text(json.dumps(data))
+        before = (package / ".package.json").read_bytes()
+        revision = Path(store.start(self.root, "Ignored", previous=package)["package"])
+        self.assertEqual(json.loads((revision / ".package.json").read_text())["verification"], data["verification"])
+        self.assertEqual((package / ".package.json").read_bytes(), before)
+        del data["verification"]
+        (package / ".package.json").write_text(json.dumps(data))
+        self.assertEqual(store.inspect(package)["errors"], [])
+        legacy_revision = Path(store.start(self.root, "Ignored", previous=package)["package"])
+        self.assertNotIn("verification", json.loads((legacy_revision / ".package.json").read_text()))
+
+    def test_malformed_verification_reports_errors_without_executing_checks(self):
+        for contract in (None, {"version": True}, {"version": 1, "checks": None},
+                         dict(self.verification(), checks=[None]),
+                         dict(self.verification(), checks=[{"id": "bad", "blocks": None}]),
+                         dict(self.verification(), inherited_failures=[self.failure_group(classification=[])])):
+            with self.subTest(contract=contract):
+                with patch.object(store.subprocess, "run", side_effect=AssertionError("No application execution")):
+                    errors = []
+                    store.inspect_verification({"verification": contract}, {"P01": "prompt"}, errors)
+                    self.assertTrue(errors)
 
     def test_balanced_default_is_compact_and_does_not_create_output_placeholders(self):
         self.init_git()

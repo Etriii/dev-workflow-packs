@@ -1,6 +1,38 @@
 # Completion and decision contract
 
-Use this reference to author later execution prompts. Planning creates instructions and proposed decisions only. A later invocation authorizes the selected task's implementation and checks, never every task in the package.
+Use this reference to author later execution and integration prompts. Planning creates instructions and proposed decisions only; never run application tests or repair application code while planning. A later invocation authorizes the selected task's implementation and checks, never every task in the package. Apply [verification ownership](verification.md) to new plans; existing packages retain their saved prerequisites, authority and gates.
+
+## Establish the execution baseline before edits
+
+Inspect live source/Git, dependencies, environment, contracts and prerequisite evidence. Before application edits, establish the smallest useful baseline for the selected behavior and affected integrations. Name the commands, relevant source revision or bounded dirty diff, dependency/lockfile identity, meaningful environment/service configuration, contract versions, results and limits. Reuse recorded proof only when those relevant identities still match; label it historical/reused, not newly executed. Recheck affected proof after drift without rerunning unrelated suites. When comparison is needed, use an isolated baseline or equivalent safe reproduction; preserve unrelated work and isolate mutable fixtures/services.
+
+Do not demand a full suite solely to begin a focused task. Saved full-suite policy and repository-required pre-edit gates still apply. If a verifier cannot run, record the unverified baseline and its impact, try an existing equivalent, and continue independent authorized work where that missing baseline is not a prerequisite. Do not represent weaker checks as equivalent or attribute failures to inheritance without evidence.
+
+## Classify and own failures
+
+Group symptoms/tests by root cause and record the supporting evidence, affected checks/contracts/tasks and confidence. Use these categories:
+
+| Classification | Correction boundary |
+|---|---|
+| Current-change regression | Correct within selected scope, then rerun affected proof. |
+| Existing product defect | Autonomously correct understood in-scope defects, including directly related functional prerequisites needed by the task. Unrelated product work requires separate authorization. |
+| Obsolete test/fixture | Correct only with evidence that the settled contract supersedes the assertion/fixture and the repair is in scope. Preserve meaningful coverage; a failing assertion alone is not evidence of obsolescence. |
+| Verifier/environment defect | Correct understood authorized local setup/verifier defects; use equivalent proof where valid. Record missing access/services rather than inventing permissions or dependencies. |
+| Unresolved policy | Record the exact material decision, affected work and recommendation. Do not choose a new security/product policy or waive a required gate to clear a failure. |
+
+If cause or inheritance is unconfirmed, mark the classification provisional and identify the missing evidence. One root cause may explain many failures; counts do not create separate repair tasks or prove a common cause. Resolve understood authorized failures without another generic continuation question. While a verifier or policy decision remains pending, continue independent authorized work; stop only dependent actions and unsupported acceptance/commit claims. Do not automatically begin another package task.
+
+## Consolidate repairs outside the selected authority
+
+Maintain one repair inventory for inherited failures outside authorized scope in the existing blocker/evidence owner: Balanced task outputs with a STATUS pointer, Detailed BLOCKERS/PROGRESS, Light PLAN. Consolidate prior entries on resume rather than appending repeated test-by-test requests. Include root cause/classification/confidence, affected tests and required gates, baseline provenance, bounded proposed repair and owner, dependencies, authorization needed, verification and unresolved decisions. Propose one coherent bounded stabilization request covering the inventory; separate concerns inside it where necessary without authorizing unrelated feature work. It remains a proposal until explicitly invoked with sufficient authority; unresolved security/policy choices stay pending even then.
+
+Author a copyable prompt with actual paths and inventory IDs using this shape:
+
+```text
+Stabilize only the listed repair groups in <exact-inventory-path> for <exact-package-path/project>. Inspect current source, saved prerequisites/gates and baseline evidence; confirm the listed bounded scope. Establish the smallest relevant baseline, group failures by root cause, and correct understood authorized product/prerequisite, obsolete-fixture or verifier defects. Preserve unrelated work, meaningful tests and security policy. Leave named unresolved decisions pending and continue independent authorized repairs. Rerun affected checks and required gates, follow the saved commit policy, update the consolidated inventory and current handoff with new versus historical proof and the next eligible action, then stop. Do not start another task, waive gates, push or deploy.
+```
+
+If authorization is insufficient, request only the missing repair scope or material decision. A proposed inventory or prompt grants no repair permission. Preserve failed required gates and incomplete states. Do not silently change old packages' progression rules, revise prerequisites or relabel unfinished work complete. If a required gate blocks progression and lacks an authorized repair path, expose the conflict, retain the blocker and identify independently eligible work or the bounded authorization/decision needed.
 
 ## Complete the selected task
 
@@ -40,4 +72,4 @@ Off leaves owned changes and a detailed draft. Scoped permits verified owned loc
 
 Balanced commit drafts live in the owning PROMPT.md; Detailed uses COMMIT_MESSAGES.md; Light uses its plan section. A no-code verification task explains when no commit is expected instead of inventing a change. Worktree commits and integration are separate states: commits off leaves MERGE_PENDING. Only an explicitly invoked integration request authorizes named merges and eligible cleanup.
 
-After every selected task, return a concise result containing completed behavior, actual checks, decision IDs, real remaining gates, one recommended next move and one fenced copyable prompt with exact current paths/IDs. Prefer the next ready task, named integration or smallest recovery action. If nothing remains, recommend review and provide a read-only review prompt instead of inventing another implementation task. Update the canonical current state or submit the worker result to its named integration owner. Stop; recommending a prompt never executes it.
+After every handoff, including partial, blocked, worker and integration outcomes, distinguish newly executed commands/results from historical/reused evidence, unrun or interrupted checks and unverified assumptions. Record completed behavior, decision IDs, remaining task acceptance versus combined/release gates, repair inventory and exact next eligible action. Do not recommend a task blocked by saved prerequisites or failed required gates. Provide one recommended next move and one fenced copyable prompt with exact current paths/IDs: an eligible task/integration, the consolidated bounded stabilization request, a missing verifier/policy decision, or read-only review when nothing remains. Update the canonical current state or submit the worker result to its named integration owner. Stop; recommending a prompt never executes it.

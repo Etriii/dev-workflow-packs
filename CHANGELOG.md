@@ -2,6 +2,8 @@
 
 ## Unreleased collection 0.1.0
 
+- Separate implementation-plan prerequisites, task acceptance and release gates; add baseline/repair ownership checks for new packages, root-cause triage, bounded stabilization requests and new-versus-historical evidence handoffs while preserving saved package authority.
+
 - Add clarify for evidence-backed requirement and planning questions, concrete examples, answer provenance and optional composition with review/planning workflows; keep clarification chat-only and preserve the owning workflow checkpoints.
 
 - Add a request-review change-type index before the final Q&A, with request IDs grouped under Additions, Revisions and Removals; repeat mixed requests across applicable columns on the same row while preserving original request order.

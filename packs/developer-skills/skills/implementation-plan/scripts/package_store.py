@@ -358,6 +358,12 @@ def start(project, feature, max_phases=None, skills=None, skills_mode=None, comm
             "source_document": document, "profile": profile, "parallel_mode": parallel_mode,
             "dependencies": {}, "parallel_groups": {}, "parallel_tasks": {},
             "parallel_reason": "", "merges": {}}
+    # Existing revisions keep their saved verification authority, including absence.
+    if prior is None:
+        data["verification"] = {"version": 1, "checks": [], "inherited_failures": [],
+                                "unverified_assumptions": []}
+    elif "verification" in prior:
+        data["verification"] = prior["verification"]
     write_new(package / ".package.json", data)
     if original is not None:
         with (package / ORIGINAL_PLAN).open("xb") as stream:
@@ -505,8 +511,20 @@ def status_summary(package, data, history=False):
             peers = [peer for group in valid_groups if task in group
                      for peer in group if peer != task]
             state = states.get(task, "UNKNOWN")
+            verification = data.get("verification", {})
+            failures = verification.get("inherited_failures", []) if isinstance(verification, dict) else []
+            checks = verification.get("checks", []) if isinstance(verification, dict) else []
+            blockers = [failure["root_cause"] for failure in failures if isinstance(failure, dict)
+                        and isinstance(failure.get("root_cause"), str)
+                        and (failure.get("disposition") != "authorized"
+                             or failure.get("classification") == "unresolved_policy")
+                        and isinstance(failure.get("checks"), list)
+                        and any(isinstance(check, dict) and check.get("id") in failure["checks"]
+                                and isinstance(check.get("blocks"), list) and task in check["blocks"]
+                                for check in checks)] if isinstance(failures, list) and isinstance(checks, list) else []
             startability[task] = {"state": state, "waiting_for": waiting, "concurrent_with": peers,
-                                 "can_start_separately": state == "NOT_STARTED" and not waiting,
+                                 "verification_blockers": blockers,
+                                 "can_start_separately": state == "NOT_STARTED" and not waiting and not blockers,
                                  "live_preflight_required": True}
         result["tasks"] = startability
     return result
@@ -747,6 +765,91 @@ def stored_prompt(package, data, prompt_id):
     return phase_file(package, data, name).read_text(encoding="utf-8")
 
 
+def inspect_verification(data, phases, errors):
+    """Check declared ownership; source truth and repair authorization need review."""
+    if "verification" not in data:
+        return  # Saved packages predate this additive contract.
+    contract = data["verification"]
+    if (not isinstance(contract, dict) or type(contract.get("version")) is not int
+            or contract["version"] != 1):
+        errors.append("Invalid verification contract version")
+        return
+    checks = contract.get("checks")
+    failures = contract.get("inherited_failures")
+    assumptions = contract.get("unverified_assumptions")
+    if (not isinstance(checks, list) or not isinstance(failures, list)
+            or not text_list(assumptions, allow_empty=True)):
+        errors.append("Verification needs checks, inherited_failures and unverified_assumptions lists")
+        return
+    by_id = {}
+    acceptance_owners = set()
+    for check in checks:
+        if (not isinstance(check, dict) or not isinstance(check.get("id"), str)
+                or not check["id"].strip()):
+            errors.append("Verification check needs a nonempty id")
+            continue
+        key = check["id"]
+        if key in by_id:
+            errors.append(f"Duplicate verification check: {key}")
+        kind = check.get("kind")
+        owner = check.get("owner")
+        if (kind not in ("prerequisite", "acceptance", "combined_release")
+                or not isinstance(owner, str) or owner not in phases
+                or not isinstance(check.get("condition"), str) or not check["condition"].strip()
+                or not text_list(check.get("blocks"), allow_empty=True)
+                or not set(check["blocks"]) <= set(phases)):
+            errors.append(f"Invalid verification check ownership/condition: {key}")
+        else:
+            by_id[key] = check
+            if kind == "acceptance":
+                acceptance_owners.add(owner)
+    if set(phases) - acceptance_owners:
+        errors.append("Verification acceptance missing for: " + ", ".join(sorted(set(phases) - acceptance_owners)))
+    roots = set()
+    classifications = {"current_change_regression", "existing_product_defect", "obsolete_test_fixture",
+                       "verifier_environment_defect", "unresolved_policy"}
+    for failure in failures:
+        if not isinstance(failure, dict):
+            errors.append("Invalid inherited failure group")
+            continue
+        root = failure.get("root_cause")
+        affected = failure.get("checks")
+        disposition = failure.get("disposition")
+        repair_owner = failure.get("repair_owner")
+        if (not isinstance(root, str) or not root.strip()
+                or not isinstance(failure.get("classification"), str)
+                or failure["classification"] not in classifications
+                or not text_list(affected) or not set(affected) <= set(by_id)
+                or not isinstance(failure.get("evidence"), str) or not failure["evidence"].strip()
+                or disposition not in ("authorized", "needs_authorization", "verifier_pending", "policy_pending")
+                or (repair_owner is not None and (not isinstance(repair_owner, str) or repair_owner not in phases))):
+            errors.append("Invalid inherited failure classification/ownership")
+            continue
+        if failure["classification"] == "unresolved_policy" and disposition != "policy_pending":
+            errors.append(f"Unresolved policy must remain pending: {root}")
+        normalized = root.strip().casefold()
+        if normalized in roots:
+            errors.append(f"Duplicate inherited root cause; consolidate: {root}")
+        roots.add(normalized)
+        if disposition == "authorized" and (repair_owner is None
+                or not isinstance(failure.get("repair_scope"), str) or not failure["repair_scope"].strip()):
+            errors.append(f"Authorized repair needs owner and bounded scope: {root}")
+        blocked = {task for key in affected for task in by_id[key].get("blocks", [])
+                   if isinstance(task, str)}
+        if blocked and disposition != "authorized":
+            errors.append(f"Inherited failure blocks progression without authorized repair path: {root}")
+        elif blocked and repair_owner is not None:
+            # A downstream stabilization task cannot unblock its own prerequisite.
+            graph = data.get("dependencies", {})
+            if (isinstance(graph, dict) and set(graph) == set(phases)
+                    and all(text_list(parents, allow_empty=True) and set(parents) <= set(phases)
+                            for parents in graph.values())):
+                if any(task != repair_owner and task in ancestors(graph, repair_owner) for task in blocked):
+                    errors.append(f"Inherited repair depends on blocked task; resolve ownership/order: {root}")
+                elif any(task != repair_owner and repair_owner not in ancestors(graph, task) for task in blocked):
+                    errors.append(f"Inherited repair needs a prerequisite dependency path: {root}")
+
+
 def inspect(package):
     root, is_git, package, data = locate(package)
     errors = []
@@ -855,6 +958,7 @@ def inspect(package):
                 errors.append(f"Invalid skill assignment: {name}")
             elif data.get("skills_mode") == "all" and set(assigned) != set(phases):
                 errors.append(f"Skill is missing from an all-mode prompt: {name}")
+    inspect_verification(data, phases, errors)
     inspect_modes(package, data, phases, files, errors)
     if phased(data):
         inspect_phased(package, data, phases, files, errors)

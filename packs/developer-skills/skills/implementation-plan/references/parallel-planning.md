@@ -12,6 +12,8 @@ Balanced records grouped worker ownership/read sets/resources only; ungrouped ta
 
 ## Worker lifecycle
 
+Worker and merge prompts use [execution](execution.md) for the smallest relevant pre-edit baseline, root-cause classification, repair authority and new-versus-historical evidence handoff. Named combined gates remain distinct from worker acceptance. Preserve saved prerequisites; pending release proof does not authorize unrelated repairs or make a dependent worker eligible. One integration owner consolidates out-of-scope inherited failures and their bounded stabilization request.
+
 Every invoked isolated task must:
 
 1. Inspect live root/branch/HEAD/status and existing worktrees/refs. Validate baseline relevance and ownership. Never reset, stash unrelated changes, silently move the baseline or reuse an unowned branch/directory.

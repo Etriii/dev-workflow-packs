@@ -10,6 +10,8 @@ Keep the original-source and safe-storage rules from SKILL.md. Reserve using the
 
 ## One document, complete responsibility
 
+Apply [verification ownership](verification.md) in the same PLAN: distinguish functional prerequisites, task acceptance, combined/release gates and known inherited failures/unverified assumptions, and populate compact verification metadata. Link [execution](execution.md) from the later prompt for its pre-edit baseline, root-cause triage, consolidated repair inventory and new-versus-historical evidence handoff. No extra document is needed. Unowned inherited progression blockers leave a new plan draft; preserve saved gates and authority.
+
 Write these feature-specific responsibilities in `PLAN.md`, combining adjacent sections where natural:
 
 - Objective, scope and exclusions; source evidence and unresolved facts.

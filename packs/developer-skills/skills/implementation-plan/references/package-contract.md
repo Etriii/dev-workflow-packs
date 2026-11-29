@@ -1,5 +1,7 @@
 # Implementation package contract
 
+New plans use [verification ownership](verification.md): PLAN links functional prerequisites, task acceptance, combined/release gates and baseline failures/assumptions to their existing document owners. Populate compact verification metadata without duplicating logs. RUNBOOK and task prompts link [execution](execution.md) for the pre-edit baseline, root-cause triage and consolidated stabilization. HANDOFF distinguishes new results from historical proof and names the next eligible action. Unowned inherited progression blockers keep a new package draft; saved packages keep their authority and gates.
+
 This is the explicitly selected Detailed profile's existing flat contract; new work defaults to [Balanced](balanced-planning.md). Explicit light mode uses [its smaller contract](light-planning.md). The package records a plan, not completed work. Feature-specific detail is mandatory regardless of model, effort or terse style. Preserve these document owners without copied headings, invented details or test results. Package creation and checking end this skill's work; application changes require a later request naming the exact package and phase. Parallel options additionally use [parallel planning](parallel-planning.md), never automatic execution.
 
 | File | Owns |

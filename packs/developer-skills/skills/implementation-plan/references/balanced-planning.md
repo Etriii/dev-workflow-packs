@@ -32,6 +32,8 @@ Root files own shared facts. Each phase folder owns its prompt and outputs; ther
 
 ## Current state and minimal reading
 
+Use [verification ownership](verification.md) in PLAN: distinguish functional prerequisites, task acceptance, combined/release gates, and known inherited failures/unverified assumptions. Populate the new reservation's compact verification metadata. Each task links the applicable baseline/triage/handoff rules in [execution](execution.md); baseline checks run only during later execution. STATUS points to any consolidated repair inventory and separates new results from historical proof. Do not mark a new plan ready with an unowned inherited failure blocking progression.
+
 STATUS.md has an exact `## Current` section with this table, using one row per task:
 
 ```markdown

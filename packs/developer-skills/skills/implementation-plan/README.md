@@ -74,6 +74,18 @@ Implement P01 from "<exact-package-path>". Complete its owned implementation and
 
 The selected task inspects live source/Git, validates prerequisites, reads only relevant sections and completes its feature slice. It resolves clear in-scope implementation failures and routine reversible choices rather than repeatedly asking to continue. It can continue independent authorized steps while one gate is unavailable. It cannot claim completion with missing required proof or silently repair unrelated features. Material unresolved public behavior, security, destructive data, billing and hard-to-reverse choices still need an answer when existing authorization does not cover them.
 
+New plans explicitly separate functional prerequisites, task acceptance checks, combined/release gates and known inherited failures/unverified baseline assumptions. Later execution establishes the smallest useful baseline before application edits. Historical proof is reusable only while relevant source, dependencies, environment and contracts match; each handoff separates it from newly executed results and gives the next eligible action. Planning never runs application tests or repairs the application to establish that baseline.
+
+Failures are grouped by root cause and classified as current-change regression, existing product defect, obsolete test/fixture, verifier/environment defect or unresolved policy. Execution autonomously corrects understood in-scope failures, including directly related prerequisite defects, while continuing independent authorized work around pending verifier/policy decisions. Test repairs need contract evidence and preserve meaningful coverage. Unrelated repairs, security-policy changes and gate waivers require their own authority.
+
+Inherited failures outside scope produce one consolidated inventory and one bounded stabilization prompt in the existing evidence/blocker owner. Invoking that prompt later authorizes only its stated repair scope; unresolved material decisions stay pending. For example, replace both paths with the exact saved locations and use the generated prompt's actual group IDs:
+
+~~~text
+Stabilize only the repair groups listed in "<exact-inventory-path>" for "<exact-package-path>". Follow its bounded repair prompt, preserve required gates and security policy, verify affected behavior, record new versus historical results and the next eligible action, then stop.
+~~~
+
+This reads the saved inventory, source and baseline evidence; it may write only the authorized repairs and their proof/status, follows saved commit policy and resumes the same inventory. It does not authorize another task, push or deployment. If a required progression gate has inherited failures without an authorized repair owner/path, a new plan remains draft until the conflict is resolved. Release-only failures can remain pending alongside independent work. Existing packages retain their saved authority, prerequisites, gates and incomplete states. See [verification ownership and metadata](references/verification.md) and [execution/repair boundaries](references/execution.md).
+
 Meaningful choices are recorded with the question, alternatives, recommended/chosen answer, reason, prior behavior/source identity, changed owners, actual checks and status. Planning records PROPOSED; only execution can record APPLIED. Each decision has exactly two copyable requests: **Change** selects a real alternative (editable for another listed/custom answer), and **Undo** restores recorded prior behavior with current-source/dependency checks. They preserve unrelated work and respect data-recovery limits; no blanket reset or unconditional whole-commit revert. Invoking a request authorizes that decision's bounded local changes only.
 
 ~~~text
@@ -175,6 +187,8 @@ python -B '<installed-skill-dir>/scripts/package_store.py' start --project '<pro
 The exact chosen count replaces 2. Helper start additionally supports --max-phases N, --skills a,b, --skills-mode auto|all, --commits off|scoped|auto, --test-scope focused|full, --previous <package>, --source-plan <Markdown> or --source-document <PDF>, --profile balanced|detailed|light and --parallel-ready[=off|analysis|worktree]. Sources conflict. Chat --balanced/--detailed/--light map to helper --profile; chat --auto-commit maps to helper --commits auto. Do not transfer flags between interfaces. Invalid options/config, missing Git for explicit worktrees and unsafe storage stop before writes. No helper dry-run, task executor or merge executor exists.
 
 Read-only terminal commands:
+
+New reservations include a compact `verification` object with empty checks, inherited-failure groups and unverified assumptions. Populate the [documented ownership contract](references/verification.md) while writing the plan; every task needs an owned acceptance entry before check can pass. This metadata does not execute checks or certify repair permission. Revisions preserve the saved object, or its absence for older packages, without changing saved gates.
 
 ~~~powershell
 python -B '<installed-skill-dir>/scripts/package_store.py' list --project '<project-path>'
