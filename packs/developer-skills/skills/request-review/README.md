@@ -318,3 +318,11 @@ python '<installed-skill-dir>/scripts/review_state.py' parse -- --client --detai
 This checks syntax only; it cannot identify the conversation's review or generate client output. It accepts either client-flag order and rejects the conflicting inputs described above.
 
 `validate` without `--check-files` checks the ledger only; without `--handoff` it does not check Markdown coverage. This helper does not translate requests, inspect PDF pixels, determine root causes, prove access, or judge acceptance semantics. The agent must compare the Markdown handoff with the source and ledger before planning. No terminal helper command is a chat option.
+
+## Independent skill releases
+
+`metadata.toml` owns `request-review`'s version independently of the collection and CLI. An untagged metadata version is development state, not evidence of a published release. The local `dev-packs` CLI uses exact per-skill Git tags and retains matching support snapshots.
+
+Terminal, from the target application after [CLI setup](../../../../docs/DEV_PACKS_CLI.md): `dev-packs versions request-review` lists compatible stable releases; `dev-packs add request-review@<version>` installs and pins an actual listed release. Replace `<version>` with its listed semantic version. `dev-packs rollback request-review` restores and pins the previous recorded installation; `dev-packs pin request-review` freezes the current snapshot; `dev-packs unpin request-review` permits later updates without changing files. Each uses the same `--global`/`--project` and `--agent` selection as installation.
+
+`dev-packs status` prints scoped versions and, in a terminal, offers eligible updates with an initially empty checkbox list. Up/Down moves, Space toggles, Select all includes only eligible managed updates, Enter approves the selected changes, and Esc/Ctrl+C cancels. Noninteractive status never updates. See the [complete release, pin, ownership, approval and recovery contract](../../../../docs/SKILL_RELEASES.md). These commands manage files, not agent-chat execution; refresh the agent session afterward. Existing npx-owned copies keep their original installer.

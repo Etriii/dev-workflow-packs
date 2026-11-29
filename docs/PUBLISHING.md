@@ -15,6 +15,8 @@ The ZIP contains the complete collection, both packs, required support files, sh
 
 ## Host on GitHub
 
+Independent skill releases use immutable `<skill>/v<version>` tags pointing to reviewed exact commits in this one repository. Collection and npm CLI versions do not dictate skill versions. Follow the [release and corrective-release checklist](SKILL_RELEASES.md#maintainer-correction-and-release-checklist) for metadata compatibility, local proof, source/tag publication and published verification. No existing metadata version implies that its tag has been published. Correct withdrawn behavior through a higher new release, preserving old tags and unrelated work.
+
 1. Confirm repository ownership and visibility. Check the [license status](../LICENSE.md): the developer license is undecided and QA retains a proprietary notice with a placeholder holder. Resolve these before further public distribution.
 2. Review and commit the scoped changes on a branch. Use a Conventional Commit message stating what changed and why. Include checksum changes for added READMEs and required runtime assets.
 3. Verify `origin` points to the intended repository before an authorized push of the reviewed branch. A local documentation or compatibility task does not itself authorize pushing.

@@ -122,6 +122,8 @@ This repository does not publish a curl-to-shell installation script. curl examp
 
 ## Updates and removal
 
+For copies deliberately installed through the collection's release-aware CLI, use [dev-packs versions, pin/rollback and status](SKILL_RELEASES.md). Its scoped history and exact release/source snapshots remain separate from npx lock ownership. Do not run npx over those copies or infer a per-skill release from untagged metadata. npx examples below retain their existing lifecycle and source/ref semantics.
+
 Use the installer that owns each copy. The commands below apply to npx-managed copies; Python-managed copies use [recorded replacement](../INSTALL.md#existing-copies-and-replacement). Save custom edits before updating: external installs do not produce `.agent-skills/history/` records, validate this collection's `SHA256SUMS`, or use its guarded uninstall and retained backups.
 
 ### Repository rename and existing installs

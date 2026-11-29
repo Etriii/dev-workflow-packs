@@ -58,6 +58,8 @@ The external CLI owns its prompts, security assessments and lock files. Its inst
 
 ## Short commands with dev-packs
 
+The CLI also supports [independent skill releases, pinning, rollback and status selection](docs/SKILL_RELEASES.md): `dev-packs versions <skill-name>`, `dev-packs add <skill-name>@<version>`, `dev-packs rollback <skill-name>`, `dev-packs pin <skill-name>`, `dev-packs unpin <skill-name>`, and `dev-packs status`. Replace placeholders with a real skill/listed release. Git is required for tagged releases. A metadata version alone is not a published release; no release tags are created by installing the CLI. Noninteractive status only prints; the TTY picker starts empty and Enter approves the selected eligible updates. Global skill scope remains explicit with `--global`.
+
 Alternative for repeated local use: install `dev-packs` once, then use `dev-packs blocker-check`, `dev-packs update`, `dev-packs remove blocker-check` and `dev-packs uninstall`. The CLI remembers agents and a local update source, reuses the recorded Python lifecycle, and retains matching QA support snapshots outside the npm installation. CLI removal preserves skills, history, backups and required support files.
 
 Prerequisites: Node.js 22.20+ with npm and Python 3.11+. Obtain a complete local checkout/ZIP using the [acquisition instructions](INSTALL.md#optional-local-copy-for-python-and-offline-use). PowerShell or CMD, starting in its root containing `package.json`, `tools/` and `packs/`, run these separately:

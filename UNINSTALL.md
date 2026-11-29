@@ -13,6 +13,8 @@ For an intended global removal, add `-g` only if that was the original scope. Sa
 
 ## Local dev-packs command
 
+Pinning does not prevent explicit removal. Before removing a release installation, consider `dev-packs rollback <skill-name>` to restore/pin its previous recorded snapshot, or `dev-packs pin <skill-name>` to keep its current files. Replace the placeholder and use the same scope/agents. Both preserve backups/history and refuse local edits; see [versioned lifecycle and recovery](docs/SKILL_RELEASES.md). `unpin` only permits future updates and does not modify files.
+
 For skills managed by the local CLI or the shared Python installer, run `dev-packs remove <skill-name>` from the original application folder, replacing the placeholder with its installed name. Add `--global` for an original user-scope copy and select the original agents with `--agent` when necessary. Preview with `--dry-run`. Edited or npx-managed copies are preserved. Removal retains content backups and Markdown history.
 
 To remove the CLI itself from any terminal folder, run `dev-packs uninstall`; it displays a summary and asks for approval. The fallback is `npm.cmd uninstall --global dev-workflow-packs` (`npm` on Linux/macOS). Installed skills, `.dev-packs` preferences/support snapshots and scope-owned backups/history remain. Keep retained QA snapshots while installed core/client pointers depend on them. See the [complete CLI uninstall and reinstall contract](docs/DEV_PACKS_CLI.md#uninstall-and-reinstall).

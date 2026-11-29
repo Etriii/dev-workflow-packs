@@ -24,6 +24,8 @@ The [local dev-packs CLI](docs/DEV_PACKS_CLI.md) is a Node launcher over that sa
 
 ## Document a change
 
+Every shipping skill now has independent version metadata, including `min_cli_version`; QA metadata retains its proprietary license status. Preserve existing version numbers without inventing historical releases. Validate tags against exact metadata/commits and use the [release/corrective-release checklist](docs/SKILL_RELEASES.md#maintainer-correction-and-release-checklist). To reverse released behavior, restore only the responsible paths, reconcile tests/docs/support/manifests and commit a higher corrective version; never move a published tag or reset shared history. Fixtures may create isolated tags; a feature task does not authorize creating repository release tags, publication or pushing.
+
 - Each skill README needs a purpose, useful invocation example, installation and update instructions, and runtime prerequisites. Link to its `SKILL.md`, pack README and collection installation guide.
 - Each pack README needs its skill list, selected-skill and whole-pack installation, supported agents, support-file setup and removal instructions.
 - Update the collection catalog and main README when adding or removing skills or packs. Update the changelog for user-visible changes.

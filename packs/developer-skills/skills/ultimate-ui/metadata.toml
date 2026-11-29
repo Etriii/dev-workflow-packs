@@ -7,3 +7,4 @@ compatible_agents = []
 license_status = "UNDECIDED"
 provenance = "local-with-third-party"
 third_party_notices = "THIRD_PARTY.md"
+min_cli_version = "0.2.0"

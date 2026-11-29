@@ -6,3 +6,4 @@ capabilities = ["table-inventory", "detail-navigation-review", "row-action-revie
 compatible_agents = []
 license_status = "UNDECIDED"
 provenance = "local-authored"
+min_cli_version = "0.2.0"

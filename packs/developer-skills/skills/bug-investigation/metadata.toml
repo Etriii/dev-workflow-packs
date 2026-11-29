@@ -6,3 +6,4 @@ capabilities = ["bug-diagnosis", "scoped-fixes", "follow-up-verification", "mult
 compatible_agents = []
 license_status = "UNDECIDED"
 provenance = "local-authored"
+min_cli_version = "0.2.0"

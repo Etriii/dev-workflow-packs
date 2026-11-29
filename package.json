@@ -1,6 +1,6 @@
 {
   "name": "dev-workflow-packs",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Local skill pack management for Codex and Claude Code",
   "license": "UNLICENSED",

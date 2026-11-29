@@ -70,7 +70,7 @@ def plan(args, source, root, owners, agents, names):
                 skill = sources[name]
                 generated = {}
                 if name in {"ultimate-qa", "ultimate-qa-client"} and args.pack == "ultimate-qa":
-                    generated["kit-location.txt"] = (str(source) + "\n").encode("utf-8")
+                    generated["kit-location.txt"] = (str(safe_path(Path(getattr(args, "kit_source", source)))) + "\n").encode("utf-8")
                 if generated:
                     rows = files_in(skill.path)
                     rows.update({key: sha256(value).hexdigest() for key, value in generated.items()})

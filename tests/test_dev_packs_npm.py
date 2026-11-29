@@ -1,6 +1,7 @@
 """Prove local npm installation, self-update and uninstall in an isolated prefix."""
 
 import os
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -11,6 +12,7 @@ import uuid
 
 
 ROOT = Path(__file__).resolve().parents[1]
+CLI_VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
 
 
 def npm_script():
@@ -30,6 +32,8 @@ class NpmLifecycleTests(unittest.TestCase):
         base.mkdir()
         self.addCleanup(shutil.rmtree, base)
         prefix, project, profile = base / "npm prefix", base / "Application", base / "Profile"
+        source = base / "Collection source"
+        shutil.copytree(ROOT, source, ignore=shutil.ignore_patterns(".git", "dist", "node_modules", "__pycache__", "*.pyc", "*.pyo"))
         project.mkdir()
         profile.mkdir()
         environment = dict(os.environ, DEV_PACKS_HOME=str(profile / ".dev-packs"),
@@ -47,7 +51,7 @@ class NpmLifecycleTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             return result.stdout
 
-        install = [*npm, "install", "--global", str(ROOT), "--install-links"]
+        install = [*npm, "install", "--global", str(source), "--install-links"]
         run(install)
         package = Path(run([*npm, "root", "--global"]).strip()) / "dev-workflow-packs"
         self.assertTrue((package / "bin/dev-packs.js").is_file())
@@ -55,17 +59,17 @@ class NpmLifecycleTests(unittest.TestCase):
         shim = prefix / "dev-packs.cmd" if os.name == "nt" else prefix / "bin/dev-packs"
         self.assertTrue(shim.exists())
         if os.name == "nt":
-            self.assertIn((ROOT / "VERSION").read_text().strip(),
+            self.assertIn(CLI_VERSION,
                           run([os.environ.get("COMSPEC", "cmd.exe"), "/d", "/c", "dev-packs.cmd", "--version"]))
             powershell = shutil.which("powershell")
             if powershell:
-                self.assertIn((ROOT / "VERSION").read_text().strip(),
+                self.assertIn(CLI_VERSION,
                               run([powershell, "-NoProfile", "-NonInteractive", "-Command", "dev-packs.cmd --version"]))
         else:
-            self.assertIn((ROOT / "VERSION").read_text().strip(), run([str(shim), "--version"]))
-        self.assertEqual(run([shutil.which("node"), str(package / "bin/dev-packs.js"), "--version"]).strip(), (ROOT / "VERSION").read_text().strip())
+            self.assertIn(CLI_VERSION, run([str(shim), "--version"]))
+        self.assertEqual(run([shutil.which("node"), str(package / "bin/dev-packs.js"), "--version"]).strip(), CLI_VERSION)
         cli = [shutil.which("node"), str(package / "bin/dev-packs.js")]
-        run([*cli, "setup", "--source", str(ROOT), "--agent", "both"])
+        run([*cli, "setup", "--source", str(source), "--agent", "both"])
         run([*cli, "add", "blocker-check", "ultimate-qa", "--yes"])
         kit = Path((project / ".agents/skills/ultimate-qa/kit-location.txt").read_text().strip())
         self.assertTrue((kit / "tools/qa_preflight.py").is_file())

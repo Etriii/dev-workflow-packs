@@ -20,6 +20,8 @@ packs/my-pack/
 
 Portable frontmatter uses an unquoted plain scalar:
 
+Every shipping skill also needs `metadata.toml` with stable identity, independent semantic `version` and `min_cli_version`, following the existing schema and appropriate license/provenance fields. Keep metadata in the pack manifest. No metadata value proves a published release. Use the [release checklist](SKILL_RELEASES.md#maintainer-correction-and-release-checklist) for immutable per-skill refs and support-file compatibility; no permanent per-skill branch is needed.
+
 ```yaml
 ---
 name: my-skill

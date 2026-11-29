@@ -39,6 +39,8 @@ Remote commands use the published source; local unpushed changes are not availab
 
 ## Optional short dev-packs commands
 
+Release-aware CLI installations use independent skill tags, retain exact original source/commit and support snapshots, and support pinning/rollback. See the [complete version selection and status contract](docs/SKILL_RELEASES.md) for Git prerequisites, `add skill@version`, `versions`, `rollback`, `pin`/`unpin`, project/global options and checkbox approval. Status is read-only without a TTY. Existing npx and schema-1 Python ownership are never silently migrated; update their copies using the owning installer or deliberately remove before a new release installation.
+
 For a one-time installed command with local updates and recorded removal, use the [dev-packs CLI guide](docs/DEV_PACKS_CLI.md). This alternative requires Node.js 22.20+ with npm, Python 3.11+ and a complete local checkout/ZIP acquired using the steps below. From that collection root, `npm.cmd install --global . --install-links` installs the command; `dev-packs setup --source . --agent both` remembers the local source and agents. Use `npm` on Linux/macOS. No registry publication is claimed.
 
 From the application folder, `dev-packs add <skill-name>` installs a listed skill and `dev-packs update` updates recorded copies from the selected local source. Replace the placeholder with a real name from `dev-packs list`. Skill scope defaults to the current application; `--global` selects user scope. The guide covers prerequisites, verification/session refresh, dry runs, complete packs, agent choices, npm self-update and `dev-packs uninstall`. This shares Python ownership/history and retains durable QA snapshots; it does not migrate npx-managed copies.

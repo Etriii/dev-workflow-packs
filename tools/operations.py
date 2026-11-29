@@ -8,6 +8,7 @@ from uuid import UUID, uuid5
 
 from catalog import NAME, digest, safe_path
 from records import SKILL_TARGET, STATE, inventory, new_event, read_record, staged_record
+from skill_versions import validate_release
 from transaction import BACKUPS, TRANSACTION, install
 
 
@@ -28,7 +29,10 @@ def commit(root, plans, *, transaction_id=None):
         pack = plan['pack']
         if not NAME.fullmatch(pack) or plan['agent'] not in {'codex', 'claude', 'both'} or plan['scope'] not in {'project', 'user'}:
             raise ValueError("Invalid local operation identity")
-        event = new_event(sequence=sequence + offset, operation=plan['operation'], pack=pack,
+        schema = 2 if all('release' in entry for entry in plan['entries']) else 1
+        if any('release' in entry for entry in plan['entries']) and schema != 2:
+            raise ValueError("Cannot mix release and legacy entries in one operation")
+        event = new_event(schema_version=schema, sequence=sequence + offset, operation=plan['operation'], pack=pack,
                           agent=plan['agent'], scope=plan['scope'], root=str(root), source=plan['source'],
                           manifest_sha256=plan['manifest_sha256'], entries=deepcopy(plan['entries']), backup=None)
         if plan.get('id'):
@@ -49,6 +53,13 @@ def commit(root, plans, *, transaction_id=None):
             actual = digest(target) if target.exists() else None
             if actual != entry['before'] or (owner and actual not in {None, owner['digest']} and entry['action'] != 'REPLACE WITH BACKUP'):
                 raise ValueError("Destination changed since preview")
+            if schema == 2 and entry['after'] is not None:
+                validate_release(entry['release'], Path(relative).name, pack)
+            if plan['operation'] == 'policy':
+                expected_policy = 'pinned' if entry['action'] == 'PIN' else 'follow' if entry['action'] == 'UNPIN' else None
+                if (not owner or not owner.get('release') or entry['before'] != entry['after']
+                        or entry.get('release') != dict(owner['release'], policy=expected_policy) or expected_policy is None):
+                    raise ValueError("Invalid policy-only operation")
             guards[target] = actual
             if relative in plan_copies:
                 source, _, before, after = plan_copies.pop(relative)

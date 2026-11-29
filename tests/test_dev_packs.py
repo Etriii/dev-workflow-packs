@@ -24,6 +24,16 @@ import records
 
 
 class DevPacksTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.default_source = Path(tempfile.gettempdir()) / f"dev-packs CLI source {uuid.uuid4().hex}"
+        cls.default_source.mkdir()
+        cls.addClassCleanup(shutil.rmtree, cls.default_source)
+        for tree in ("packs", "tools"):
+            shutil.copytree(ROOT / tree, cls.default_source / tree, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"))
+        for name in ("package.json", "VERSION"):
+            shutil.copy2(ROOT / name, cls.default_source / name)
+
     def setUp(self):
         self.base = Path(tempfile.gettempdir()) / f"dev-packs CLI {uuid.uuid4().hex}"
         self.base.mkdir()
@@ -36,6 +46,9 @@ class DevPacksTests(unittest.TestCase):
         self.environment = patch.dict(os.environ, {"DEV_PACKS_HOME": str(self.state)})
         self.environment.start()
         self.addCleanup(self.environment.stop)
+        original_source = patch.object(dev_packs_store, "ROOT", self.default_source)
+        original_source.start()
+        self.addCleanup(original_source.stop)
         self.source = None
 
     def run_cli(self, *arguments, answer="y"):
@@ -52,8 +65,8 @@ class DevPacksTests(unittest.TestCase):
         if self.source is None:
             self.source = self.base / "Collection source"
             self.source.mkdir()
-            shutil.copytree(ROOT / "packs", self.source / "packs", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-            shutil.copytree(ROOT / "tools", self.source / "tools", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+            shutil.copytree(self.default_source / "packs", self.source / "packs", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+            shutil.copytree(self.default_source / "tools", self.source / "tools", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
             shutil.copy2(ROOT / "package.json", self.source / "package.json")
             shutil.copy2(ROOT / "VERSION", self.source / "VERSION")
         self.assertEqual(self.run_cli("setup", "--source", str(self.source), "--agent", "both"), 0, self.output)
@@ -138,7 +151,7 @@ class DevPacksTests(unittest.TestCase):
         self.target().mkdir(parents=True)
         (self.target() / "SKILL.md").write_text("custom content", encoding="utf-8")
         self.assertEqual(self.invoke("add", "blocker-check", "--agent", "codex", "--yes"), 1, self.output)
-        self.assertIn("Collision preserved", self.output)
+        self.assertIn("Unmanaged copy preserved", self.output)
         self.assertEqual((self.target() / "SKILL.md").read_text(), "custom content")
 
     def test_multi_pack_validation_failure_makes_no_partial_install(self):

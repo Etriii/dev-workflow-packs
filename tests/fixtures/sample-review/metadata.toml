@@ -1,6 +1,7 @@
 schema_version = 1
 name = "sample-review"
 version = "0.0.0"
+min_cli_version = "0.2.0"
 capabilities = ["plan-review"]
 compatible_agents = []
 license_status = "UNDECIDED"

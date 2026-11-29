@@ -7,6 +7,8 @@ import re
 import stat
 import tomllib
 
+from skill_versions import version
+
 
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 ESSENTIAL = ("plan-review", "blocker-check", "phase-handoff", "completion-check")
@@ -75,15 +77,18 @@ def validate_skill(root: Path) -> dict:
     metadata = tomllib.loads((root / "metadata.toml").read_text(encoding="utf-8"))
     if metadata.get("schema_version") != 1 or metadata.get("name") != root.name:
         raise ValueError(f"Invalid metadata identity: {root}")
-    if metadata.get("skill_id") != root.name or not re.fullmatch(r"\d+\.\d+\.\d+", metadata.get("version", "")):
+    if metadata.get("skill_id") != root.name:
         raise ValueError(f"Invalid stable ID/version: {root}")
+    version(metadata.get("version"))
+    if "min_cli_version" in metadata:
+        version(metadata["min_cli_version"], stable=True)
     capabilities = metadata.get("capabilities")
     if not isinstance(capabilities, list) or not capabilities or any(not isinstance(c, str) or not NAME.fullmatch(c) for c in capabilities):
         raise ValueError(f"Invalid capabilities: {root}")
     agents = metadata.get("compatible_agents")
-    if not isinstance(agents, list) or any(a not in {"codex", "claude"} for a in agents):
+    if not isinstance(agents, list) or any(a not in ("codex", "claude") for a in agents):
         raise ValueError(f"Invalid compatible agents: {root}")
-    if metadata.get("license_status") != "UNDECIDED" or metadata.get("provenance") not in ("local-authored", "local-with-third-party"):
+    if metadata.get("license_status") not in ("UNDECIDED", "PROPRIETARY") or metadata.get("provenance") not in ("local-authored", "local-with-third-party", "existing-pack"):
         raise ValueError(f"Unsupported license/provenance: {root}")
     if metadata["provenance"] == "local-with-third-party":
         if metadata.get("third_party_notices") != "THIRD_PARTY.md" or not (root / "THIRD_PARTY.md").is_file():

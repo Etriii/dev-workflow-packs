@@ -131,8 +131,8 @@ def check_collection(root: Path, selected: list[str] | None = None) -> list[Chec
         pack, skill = discovered[name]
         try:
             metadata = validate_skill(skill)
-            if pack.name == "developer-skills" and not (skill / "metadata.toml").is_file():
-                raise ValueError("Developer Skills requires metadata.toml")
+            if not (skill / "metadata.toml").is_file() or "min_cli_version" not in metadata:
+                raise ValueError("Shipping skills require metadata.toml with version and min_cli_version")
             if not (skill / "README.md").is_file():
                 raise ValueError("missing README.md")
             bundle(pack, [name])

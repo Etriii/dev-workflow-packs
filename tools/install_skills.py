@@ -75,6 +75,10 @@ def main(argv: list[str] | None = None) -> int:
         history_digest = digest(state) if state.exists() else None
         agents = ("codex", "claude") if args.agent == "both" else (args.agent,)
         names = selected_names(args, source, owners, agents)
+        if not args.uninstall and any(owner.get("release") and Path(relative).name in names
+                                      for relative, owner in owners.items()
+                                      if ("codex" if relative.startswith(".agents/") else "claude") in agents):
+            raise ValueError("Release-managed copies must be updated through dev-packs; version provenance is preserved")
         copies, additions, entries, guards = plan(args, source, root, owners, agents, names)
         if not entries:
             print("No changes; history left unchanged")

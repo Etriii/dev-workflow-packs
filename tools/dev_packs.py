@@ -10,36 +10,44 @@ import subprocess
 import sys
 from types import SimpleNamespace
 
-from catalog import NAME, bundle, digest, safe_path
-from dev_packs_store import PACKAGE, ROOT, collection, home, read_config, save_config, snapshot
+from catalog import NAME, digest, safe_path
+from dev_packs_store import PACKAGE, ROOT, collection, home, read_config, save_config
 from lifecycle import plan
 from operations import commit
 from records import STATE, inventory
 from transaction import TRANSACTION, recover
+from skill_releases import CLI_VERSION, Source, source_name
 
 
-COMMANDS = {"setup", "list", "add", "update", "remove", "recover", "self-update", "uninstall"}
+COMMANDS = {"setup", "list", "add", "update", "remove", "recover", "self-update", "uninstall",
+            "versions", "rollback", "pin", "unpin", "status"}
 
 
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__, prog="dev-packs")
-    result.add_argument("--version", action="version", version=(ROOT / "VERSION").read_text().strip())
+    result.add_argument("--version", action="version", version=CLI_VERSION)
     commands = result.add_subparsers(dest="command")
     setup = commands.add_parser("setup", help="Remember a complete local source and agent selection")
-    setup.add_argument("--source", type=Path)
+    setup.add_argument("--source", help="Complete local collection or HTTPS Git repository")
+    setup.add_argument("--ref", help="Exact commit or release tag; stable explicitly clears the source-ref restriction")
     setup.add_argument("--agent", choices=("codex", "claude", "both"))
     listing = commands.add_parser("list", help="List available skills grouped by pack")
     listing.add_argument("--pack")
-    for name in ("add", "update", "remove", "recover"):
+    for name in ("add", "update", "remove", "recover", "versions", "rollback", "pin", "unpin", "status"):
         command = commands.add_parser(name)
         scope = command.add_mutually_exclusive_group()
         scope.add_argument("--global", dest="global_scope", action="store_true")
         scope.add_argument("--project", type=Path, help="Existing application root; default: current folder")
         command.add_argument("--dry-run", action="store_true", help="Preview without writing settings, snapshots or destination files")
-        command.add_argument("--yes", action="store_true", help="Approve the displayed operation")
+        if name not in {"status", "versions"}:
+            command.add_argument("--yes", action="store_true", help="Approve the displayed operation")
         if name != "recover":
-            command.add_argument("names", nargs="*")
-            command.add_argument("--pack", help="Select a complete pack, or filter the named skills")
+            if name in {"versions", "rollback", "pin", "unpin"}:
+                command.add_argument("name")
+            elif name != "status":
+                command.add_argument("names", nargs="*")
+            if name != "versions":
+                command.add_argument("--pack", help="Select a complete pack, or filter the named skills")
             command.add_argument("--agent", choices=("codex", "claude", "both"))
         if name in {"add", "update"}:
             command.add_argument("--replace", action="store_true", help="Allow replacing custom edits with a retained backup")
@@ -87,22 +95,12 @@ def reject_npx(root: Path, names: set[str]) -> None:
         raise ValueError(f"npx-managed copies preserved: {', '.join(sorted(conflicts))}; use their original installer for update/removal")
 
 
-def selected(args, owners: dict, skills: dict, agents: tuple[str, ...]) -> dict:
+def selected(args, owners: dict, agents: tuple[str, ...]) -> dict:
     if len(set(args.names)) != len(args.names) or any(not NAME.fullmatch(name) or len(name) > 64 for name in args.names):
         raise ValueError("Select unique, valid skill names")
     if args.pack and (not NAME.fullmatch(args.pack) or len(args.pack) > 64):
         raise ValueError("Invalid pack name")
     groups = defaultdict(list)
-    if args.command == "add":
-        names = args.names or sorted(name for name, pack in skills.items() if pack == args.pack)
-        if not names:
-            raise ValueError("Select skill names or --pack with an available pack name")
-        for name in names:
-            if name not in skills or (args.pack and skills[name] != args.pack):
-                raise ValueError(f"Skill is not available in the selected source/pack: {name}; run dev-packs list")
-            for agent in agents:
-                groups[skills[name], agent].append(name)
-        return groups
     if args.command == "remove" and not (args.names or args.pack):
         raise ValueError("Removal requires skill names or an explicit --pack")
     found = set()
@@ -111,8 +109,6 @@ def selected(args, owners: dict, skills: dict, agents: tuple[str, ...]) -> dict:
         name = Path(relative).name
         if agent not in agents or (args.pack and args.pack != owner["pack"]) or (args.names and name not in args.names):
             continue
-        if args.command == "update" and skills.get(name) != owner["pack"]:
-            raise ValueError(f"Managed skill no longer exists in this source: {name}; remove it explicitly or restore its source")
         groups[owner["pack"], agent].append(name)
         found.add(name)
     if set(args.names) - found:
@@ -134,60 +130,30 @@ def skill_operation(args, config: dict) -> int:
         raise ValueError("Active or interrupted transaction; stop its process, then use dev-packs recover with the same scope")
     agent = agent_choice(args.agent, config)
     agents = ("codex", "claude") if agent == "both" else (agent,)
-    source, skills = collection(Path(config["source"])) if args.command != "remove" else (ROOT, {})
-    if args.command != "remove" and (source == root or source in root.parents or (not args.global_scope and root in source.parents)):
-        raise ValueError("Source collection and destination application/home must not overlap")
     owners, _ = inventory(root)
-    groups = selected(args, owners, skills, agents)
+    groups = selected(args, owners, agents)
     names = {name for group in groups.values() for name in group}
     reject_npx(root, names)
-    if not groups:
-        print("No managed skills to update in this scope and agent selection")
-        return 0
-    if args.command == "update" and not args.replace:
-        for (pack, selected_agent), group in groups.items():
-            directory = ".agents" if selected_agent == "codex" else ".claude"
-            for name in group:
-                relative = f"{directory}/skills/{name}"
-                target = safe_path(root / relative)
-                if target.exists() and digest(target) != owners[relative]["digest"]:
-                    raise ValueError(f"Local edits preserved: {target}; save them or review update --replace with backup")
-    if args.command != "remove" and not args.dry_run:
-        source = snapshot(source)
-    print(f"Scope: {'global' if args.global_scope else 'project'}; target: {root}; agents: {agent}")
     plans = []
     state = safe_path(root / STATE)
     history_digest = digest(state) if state.exists() else None
+    print(f"Scope: {'global' if args.global_scope else 'project'}; target: {root}; agents: {agent}")
     for (pack, selected_agent), group in sorted(groups.items()):
-        pack_source = source / "packs" / pack
-        options = SimpleNamespace(pack=pack, uninstall=args.command == "remove",
-                                  replace=args.command == "update" or getattr(args, "replace", False), expected_manifest_sha256=None)
-        copies, additions, entries, guards = plan(options, pack_source, root, owners, (selected_agent,), group)
+        options = SimpleNamespace(pack=pack, uninstall=True, replace=False, expected_manifest_sha256=None)
+        copies, additions, entries, guards = plan(options, ROOT / "packs" / pack, root, owners, (selected_agent,), group)
         if entries:
             guards[state] = history_digest
-            plans.append(dict(operation="uninstall" if options.uninstall else "install", pack=pack,
-                              agent=selected_agent, scope="user" if args.global_scope else "project",
-                              source=None if options.uninstall else str(pack_source),
-                              manifest_sha256=None if options.uninstall else sha256((pack_source / "SHA256SUMS").read_bytes()).hexdigest(),
+            plans.append(dict(operation="uninstall", pack=pack, agent=selected_agent,
+                              scope="user" if args.global_scope else "project", source=None, manifest_sha256=None,
                               copies=copies, additions=additions, entries=entries, guards=guards))
     if not plans:
         print("No changes; history left unchanged")
         return 0
-    if not approve(args, "Selected changes use recorded ownership, retained backups and one transaction."):
+    if not approve(args, "Remove selected owned copies with retained backups and history."):
         return 0
     reject_npx(root, names)
-    for operation in plans:
-        if operation["operation"] == "install":
-            bundle(Path(operation["source"]), [entry["target"].split("/")[-1] for entry in operation["entries"]])
     for event in commit(root, plans):
         print(f"COMMITTED: {root / STATE / 'history' / event['id'] / 'operation.md'}")
-    if config["agent"] is None:
-        config["agent"] = agent
-        try:
-            save_config(config)
-        except (OSError, ValueError) as error:
-            print(f"Skills committed; could not remember agent preference: {error}", file=sys.stderr)
-    print("Refresh the agent session before invoking a skill in chat")
     return 0
 
 
@@ -206,6 +172,8 @@ def npm_operation(args, config: dict) -> int:
         action = ["uninstall", "--global", PACKAGE]
         message = f"Remove the CLI through npm. Installed skills, history, backups and {home()} remain."
     else:
+        if args.source is None and config["source"].startswith("https://"):
+            raise ValueError("CLI self-update requires a complete local source: dev-packs self-update <collection-root>; skill release sources remain unchanged")
         source, _ = collection(args.source or Path(config["source"]))
         if source == ROOT or ROOT in source.parents or source in ROOT.parents:
             raise ValueError("Select the original local checkout/extracted source: dev-packs self-update <collection-root>")
@@ -217,6 +185,9 @@ def npm_operation(args, config: dict) -> int:
     if result.returncode:
         return result.returncode
     if args.command == "self-update":
+        if config["source_ref"] or config["source"].startswith("https://"):
+            print("Skill source/ref preserved; CLI source selection does not migrate installed releases")
+            return 0
         config["source"] = str(source)
         try:
             save_config(config)
@@ -237,13 +208,22 @@ def main(argv: list[str] | None = None) -> int:
     try:
         config = read_config()
         if args.command == "setup":
-            source, _ = collection(args.source or Path(config["source"]))
-            config.update(source=str(source), agent=agent_choice(args.agent, config))
+            original = source_name(args.source or config["source"])
+            ref = args.ref if args.ref is not None else config["source_ref"] if original == config["source"] else None
+            ref = None if ref == "stable" else ref
+            with Source(original, ref) as source:
+                commit_id = source.resolve_ref(ref) if ref else None
+                if original == config["source"] and ref and ref == config["source_ref"] and commit_id != config["source_commit"]:
+                    raise ValueError("Configured immutable source reference changed; preserve its original commit")
+                source.pinned_commit = commit_id
+                source.catalog()
+            config.update(source=original, source_ref=ref, source_commit=commit_id, agent=agent_choice(args.agent, config))
             save_config(config)
-            print(f"Source: {source}\nAgents: {config['agent']}\nSettings: {home() / 'config.json'}\nNo skills installed")
+            print(f"Source: {original}\nSource ref: {ref or 'stable releases / local development'}\nAgents: {config['agent']}\nSettings: {home() / 'config.json'}\nNo skills installed")
             return 0
         if args.command == "list":
-            _, skills = collection(Path(config["source"]))
+            with Source(config["source"], config["source_ref"], config["source_commit"]) as source:
+                _, skills = source.catalog()
             rows = [(pack, name) for name, pack in skills.items() if not args.pack or pack == args.pack]
             if not rows:
                 raise ValueError(f"No available pack: {args.pack}")
@@ -252,6 +232,17 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command in {"self-update", "uninstall"}:
             return npm_operation(args, config)
+        if args.command == "versions":
+            from dev_packs_installs import versions
+            return versions(args, config)
+        if args.command == "status":
+            from dev_packs_status import status
+            return status(args, config, approve=approve, reject_npx=reject_npx)
+        if args.command in {"add", "update", "rollback", "pin", "unpin"}:
+            from dev_packs_installs import operate
+            if hasattr(args, "name"):
+                args.names = [args.name]
+            return operate(args, config, agent_choice=agent_choice, approve=approve, reject_npx=reject_npx)
         return skill_operation(args, config)
     except InterruptedError as error:
         print(str(error), file=sys.stderr)

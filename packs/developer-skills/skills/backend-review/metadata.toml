@@ -6,3 +6,4 @@ capabilities = ["backend"]
 compatible_agents = ["codex", "claude"]
 license_status = "UNDECIDED"
 provenance = "local-authored"
+min_cli_version = "0.2.0"

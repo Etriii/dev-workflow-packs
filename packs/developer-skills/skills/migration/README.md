@@ -132,3 +132,11 @@ Read the complete [agent instructions](SKILL.md). License status remains [UNDECI
 ## Generated artifact storage
 
 When this workflow saves reports or run evidence, use its target-workspace output owner and a new UTC `YYYYMMDDTHHMMSSZ-<unique-id>/` run directory; preserve earlier runs. Before saving in Git, the skill preserves or creates the root `.gitignore`, adds only the required scoped output rule, and verifies exclusion. Tracked output is refused without automatic untracking. Non-Git exclusion remains unverified, and workflows requiring Git retain that prerequisite. Unsafe storage or failed exclusion is reported before persistence. Existing state/resume paths and deliberately tracked project documents remain compatible. See the installed [artifact instructions](SKILL.md#generated-artifacts); chat-only requests create no extra output.
+
+## Independent skill releases
+
+`metadata.toml` owns `migration`'s version independently of the collection and CLI. An untagged metadata version is development state, not evidence of a published release. The local `dev-packs` CLI uses exact per-skill Git tags and retains matching support snapshots.
+
+Terminal, from the target application after [CLI setup](../../../../docs/DEV_PACKS_CLI.md): `dev-packs versions migration` lists compatible stable releases; `dev-packs add migration@<version>` installs and pins an actual listed release. Replace `<version>` with its listed semantic version. `dev-packs rollback migration` restores and pins the previous recorded installation; `dev-packs pin migration` freezes the current snapshot; `dev-packs unpin migration` permits later updates without changing files. Each uses the same `--global`/`--project` and `--agent` selection as installation.
+
+`dev-packs status` prints scoped versions and, in a terminal, offers eligible updates with an initially empty checkbox list. Up/Down moves, Space toggles, Select all includes only eligible managed updates, Enter approves the selected changes, and Esc/Ctrl+C cancels. Noninteractive status never updates. See the [complete release, pin, ownership, approval and recovery contract](../../../../docs/SKILL_RELEASES.md). These commands manage files, not agent-chat execution; refresh the agent session afterward. Existing npx-owned copies keep their original installer.

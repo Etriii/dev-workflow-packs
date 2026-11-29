@@ -295,3 +295,11 @@ Test-Path (Join-Path $env:USERPROFILE '.agents/skills/implementation-plan/SKILL.
 ```
 
 For Claude Code, check `.claude/skills/implementation-plan/SKILL.md` in the project or beneath `$env:USERPROFILE` for a global copy. Refresh the agent session before invoking the skill in chat. The updater does not forward explicit `--agent` or `--copy`. For copied global destinations use the selected `add` command above; for a project copy, repeat the matching `add` command in Install with its original source and scope. Python-managed copies use the [recorded replacement workflow](../../../../INSTALL.md#existing-copies-and-replacement), not this npx command. See [global scope, source and removal details](../../../../docs/NPX_INSTALLATION.md#updates-and-removal).
+
+## Independent skill releases
+
+`metadata.toml` owns `implementation-plan`'s version independently of the collection and CLI. An untagged metadata version is development state, not evidence of a published release. The local `dev-packs` CLI uses exact per-skill Git tags and retains matching support snapshots.
+
+Terminal, from the target application after [CLI setup](../../../../docs/DEV_PACKS_CLI.md): `dev-packs versions implementation-plan` lists compatible stable releases; `dev-packs add implementation-plan@<version>` installs and pins an actual listed release. Replace `<version>` with its listed semantic version. `dev-packs rollback implementation-plan` restores and pins the previous recorded installation; `dev-packs pin implementation-plan` freezes the current snapshot; `dev-packs unpin implementation-plan` permits later updates without changing files. Each uses the same `--global`/`--project` and `--agent` selection as installation.
+
+`dev-packs status` prints scoped versions and, in a terminal, offers eligible updates with an initially empty checkbox list. Up/Down moves, Space toggles, Select all includes only eligible managed updates, Enter approves the selected changes, and Esc/Ctrl+C cancels. Noninteractive status never updates. See the [complete release, pin, ownership, approval and recovery contract](../../../../docs/SKILL_RELEASES.md). These commands manage files, not agent-chat execution; refresh the agent session afterward. Existing npx-owned copies keep their original installer.

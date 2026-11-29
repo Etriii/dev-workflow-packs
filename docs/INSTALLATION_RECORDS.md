@@ -2,6 +2,10 @@
 
 Each scope owns its history at `.agent-skills/history/<32-character-operation-id>/operation.md`. Project and user installations have separate histories. Uninstall retains all earlier events and adds a new removal event.
 
+The release-aware CLI writes schema 2 for versioned installations and policy changes while retaining schema 1 readers/records. Schema 2 keeps all event fields and adds an entry `release` object containing name/version, development-or-release kind, original source, source ref/commit restriction, release tag/tag-object/exact commit, follow-or-pinned policy, durable snapshot/digest, required support-pack path and minimum CLI version. Exact scope/agent/destination remain event/entry fields. Removal may use schema 1 and clears active ownership while preserving the previous versioned events. No old history is rewritten or silently relabeled as a release.
+
+`policy` events with PIN/UNPIN require unchanged before/after content and can change only the policy field. They share the same lock, sequence, transaction, rollback/recovery and history guards as payload operations. Release rollback adds a new install event restoring the previous different recorded snapshot and pins it, preserving current content in backups. See [release compatibility and retention](SKILL_RELEASES.md#history-compatibility-retention-and-recovery). Older schema-1-only CLI versions must be upgraded before managing scopes with schema 2 records.
+
 Every record has JSON-valued Markdown frontmatter and a readable table. Parsing needs only the Python standard library. Schema 1 contains:
 
 | Field | Meaning |

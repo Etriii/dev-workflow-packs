@@ -2,9 +2,11 @@
 
 Install the terminal command once, then manage skills from the application folder. This is an alternative to the [direct npx route](NPX_INSTALLATION.md), which remains supported. The CLI reuses the collection's Python ownership, checksums, transactions, retained backups and Markdown history. Existing npx-managed copies continue to use npx; this CLI refuses to take them over.
 
+CLI 0.2 adds [independent releases, status, pinning and rollback](SKILL_RELEASES.md). That guide owns exact source/ref resolution, version selection, checkbox controls and schema-1 compatibility. Metadata versions alone do not establish published tags. The CLI version comes from `package.json`, separate from collection `VERSION` and each skill's metadata.
+
 ## Prerequisites and one-time installation
 
-Install Node.js 22.20+ with npm and Python 3.11+. No third-party Python or Node dependencies are required. Remote acquisition needs network access; Git is needed only for the optional clone route or repository-based skill execution. Selected skills can have additional runtime requirements. `DEV_PACKS_PYTHON` can name an exact Python executable; otherwise the launcher tries `py -3`, `python`, then `python3` on Windows, or `python3` then `python` elsewhere.
+Install Node.js 22.20+ with npm and Python 3.11+. No third-party Python or Node dependencies are required. Git is required for immutable release lookup; remote acquisition/HTTPS sources require network access. Complete local ZIP development installs remain available without release tags. Selected skills can have additional runtime requirements. `DEV_PACKS_PYTHON` can name an exact Python executable; otherwise the launcher tries `py -3`, `python`, then `python3` on Windows, or `python3` then `python` elsewhere.
 
 Obtain the complete checkout or ZIP using the [acquisition instructions](../INSTALL.md#optional-local-copy-for-python-and-offline-use). Open a terminal in the inner collection root containing `package.json`, `tools/` and `packs/`. Keep this source at a durable location: it is the source for subsequent local updates. A checkout need not be published for local changes to be available; changed skill payloads must match their manifests.
 
@@ -47,22 +49,28 @@ PowerShell, CMD or POSIX shell, starting in an existing application folder unles
 | Help | `dev-packs` or `dev-packs --help` | Print available commands without writing. `<command> --help` explains that command. |
 | Version | `dev-packs --version` | Print the installed CLI version without writing. |
 | Configure | `dev-packs setup --source "D:\Tools\dev-workflow-packs" --agent both` | From any folder, validate and remember a complete local source and agents; install no skills. |
-| List all | `dev-packs list` | Read the selected source, validate payloads and list `pack/skill` names. |
+| List all | `dev-packs list` | Read the selected source and list `pack/skill` names; selected install/release payloads are validated separately. |
 | List one pack | `dev-packs list --pack ultimate-qa` | List only the named pack; unknown packs fail. |
 | Install selected skills | `dev-packs add blocker-check ultimate-qa` | Install the named skills from either pack for saved agents in the current application. |
 | Install shortcut | `dev-packs blocker-check` | Same as `add blocker-check`; it does not invoke the skill in agent chat. |
 | Install one complete pack | `dev-packs add --pack developer-skills` | Select every shipping skill in that pack. Names may be supplied with `--pack` to select only those names from the pack. |
-| Update managed skills | `dev-packs update` | Update only recorded managed copies for the selected agents in the current application; do not add other skills or agents. |
+| Update managed skills | `dev-packs update` | Update only versioned managed copies following releases for the selected agents, from each original source/ref. Skip pins/legacy copies; never add missing skills or agents. |
 | Update selected skills | `dev-packs update blocker-check` | Update only the named recorded copies. |
 | Update one pack | `dev-packs update --pack ultimate-qa` | Update managed copies in that pack. |
 | Remove selected skills | `dev-packs remove blocker-check` | Remove only recorded, unmodified copies for the selected agents; retain backups and history. |
 | Remove one pack | `dev-packs remove --pack ultimate-qa` | Remove that pack's managed copies for the selected agents. Bare `remove` fails. |
+| Inspect releases | `dev-packs versions blocker-check` | Read stable tags and exact commits from installed original source(s), or the configured source for a new installation. |
+| Install exact release | `dev-packs add blocker-check@0.1.0` | Install and pin an actual listed compatible release; an example version is not evidence of a tag. |
+| Roll back | `dev-packs rollback blocker-check` | Restore/pin the previous different recorded installation and its support snapshot for selected agents. |
+| Freeze current copy | `dev-packs pin blocker-check` | Record pinned policy without rewriting files. |
+| Follow future releases | `dev-packs unpin blocker-check` | Record follow policy only; do not update files immediately. |
+| Scoped status and updates | `dev-packs status` | Print catalog/recorded destinations; in a TTY offer initially empty checkboxes for eligible updates. Noninteractive mode only prints. |
 | Recover | `dev-packs recover` | After the interrupted process has stopped, roll back a prepared transaction or finish committed backup archival in the same scope. |
 | Update CLI | `dev-packs self-update` | From any folder, reinstall the global CLI through npm from the saved complete local source. Do not update installed skills. |
 | Update CLI from another source | `dev-packs self-update "D:\Tools\dev-workflow-packs"` | Reinstall from this complete local source and remember it after npm succeeds. |
 | Uninstall CLI | `dev-packs uninstall` | From any folder, remove the globally installed CLI through npm. Installed skills, support snapshots, history and backups remain. |
 
-The CLI does not fetch or pull the configured checkout. For a ZIP, acquire/extract a new complete snapshot and select its root using setup or self-update. For a Git checkout, update it through your normal reviewed Git workflow. `update` installs changes from that local source; `self-update` updates the command itself. npm publication, Git pushes, branch changes and application commits are separate actions.
+The CLI does not fetch or pull the configured checkout. For a Git checkout, update it through your normal reviewed Git workflow. HTTPS release sources are read into disposable storage without changing a checkout. `update` uses each installation's original source/ref; changing setup does not redirect it. `self-update` needs a complete local CLI source and updates the command itself. npm publication, Git pushes, branch changes and application commits are separate actions. See the [release source rules](SKILL_RELEASES.md#prerequisites-and-sources) for exact refs, ZIP development snapshots and deliberately changing source.
 
 ## Scope, options and approvals
 
@@ -80,9 +88,9 @@ To apply that choice separately:
 dev-packs add blocker-check --global --agent codex
 ```
 
-`--agent codex|claude|both` on `add`, `update` or `remove` overrides the saved agents for that invocation. It does not change an existing preference; use setup to change the preference. Update/removal filters existing records by the selected agents. Named skills not managed in that selection fail; an empty unqualified update reports no managed copies. Removed or renamed source skills remain removable using history; updating one fails until its source is restored or its copy is explicitly removed.
+`--agent codex|claude|both` on skill operations overrides saved agents for that invocation. It does not change an existing preference; use setup to change the preference. Update/removal filters records by selected agents. Named skills not managed in that selection fail; an empty unqualified update reports no managed copies. Removed/renamed catalog skills remain visible and removable using history; a recorded release can still update from its original tag source. A development source missing the skill fails without inventing a release.
 
-`--dry-run` on skill operations, recovery and CLI self-management performs validation and previews without writing settings, retained snapshots, application files or npm changes. Read-only `list`, help and version do not create state either. Normal mutations display targets and ask for approval; cancellation returns 2. `--yes` approves the displayed action for automation. Noninteractive use without `--yes` cannot supply approval. A dry run remains read-only when combined with `--yes`.
+`--dry-run` on skill operations, recovery and CLI self-management performs validation and previews without writing settings, retained snapshots, application files or npm changes. Read-only `list`, `versions`, help and version do not create state either. Status prints only without a TTY or with `--dry-run`; otherwise Enter on its checkbox picker explicitly approves selected versions/destinations without another confirmation. Status/versions have no `--yes`. Other mutations display targets and ask for approval; cancellation returns 2. `--yes` approves those actions for automation. Noninteractive mutations without `--yes` cannot supply approval. A dry run remains read-only when combined with `--yes`.
 
 `--replace` is supported only for `add` and `update`. Ordinary updates replace unmodified recorded copies with the selected source and retain their previous content. Locally edited copies stop an update. After saving/reviewing those edits, explicitly allow replacement with a retained backup:
 
@@ -90,7 +98,7 @@ dev-packs add blocker-check --global --agent codex
 dev-packs update blocker-check --replace
 ```
 
-Removal always refuses edited/unrecorded copies and has no force-delete option. Add refuses conflicting content unless `--replace` is explicit, and can adopt an identical unrecorded copy using the existing Python installer contract. A matching name in the scope's npx lock is refused even if its bytes match: use the [owning npx installer](NPX_INSTALLATION.md#updates-and-removal) for that copy. Existing Python-managed copies use the shared recorded lifecycle; selecting a new source intentionally changes the next install/update provenance, recorded in Markdown history.
+Removal always refuses edited/unrecorded copies and has no force-delete option. The release CLI refuses unrecorded or legacy Python copies; it never silently adopts their version provenance. Save edits and use the original installer, or explicitly remove before a deliberate new release install. A matching name in the scope's npx lock is refused even if its bytes match: use the [owning npx installer](NPX_INSTALLATION.md#updates-and-removal). Existing versioned copies retain their original source/ref; a different configured source is refused for reinstall. See [history compatibility](SKILL_RELEASES.md#history-compatibility-retention-and-recovery).
 
 Duplicate names, path-like names, unknown skills/packs, unsupported options and conflicting scopes fail without destination changes. `--pack` can filter named selections; names outside that pack fail. Self-update accepts an optional local root, not a registry name, URL or npm flags. Self-management checks that the running package is npm's current global installation before invoking npm. A command launched directly from a checkout cannot remove a different global installation.
 
@@ -100,7 +108,7 @@ All selected skill copies, including multiple packs/agents, are validated before
 
 Project skills live under `<application>/.agents/skills/<name>` for Codex and `<application>/.claude/skills/<name>` for Claude Code. Global skills use the corresponding directories under the user home. Confirm these are your agents' configured discovery locations. Each copy contains `SKILL.md`, its README and bundled assets/helpers. Markdown ownership history lives in the scope's `.agent-skills/history/`; replaced/removed content remains in `.skills-install-backups/` with its journal. See [installation records](INSTALLATION_RECORDS.md) and [recovery/removal](../UNINSTALL.md).
 
-CLI preferences live in `<user-home>/.dev-packs/config.json`. Complete pack/helper snapshots live in `.dev-packs/sources/<content-hash>/`. `DEV_PACKS_HOME` relocates both; use an absolute durable directory outside the source's `packs/` and `tools/` trees to avoid recursive snapshots. This is CLI state, not the application target. Snapshots are created for actual skill installs/updates and reused only when their bytes still match. A cancelled operation can leave a safe retained snapshot; old snapshots are never automatically deleted.
+CLI preferences live in `<user-home>/.dev-packs/config.json`. Complete pack/helper snapshots live in `.dev-packs/sources/<content-hash>/`. `DEV_PACKS_HOME` relocates both; use an absolute durable directory outside source `packs/`/`tools/` to avoid recursive snapshots. This is CLI state, not the application target. Release installs retain snapshots only after approval; status cancellation and dry runs create none. Existing old snapshots are never automatically deleted. Hashes include payload bytes and directories, including empty directories, and ignore Python bytecode/cache directories.
 
 Ultimate QA core/client copies get `kit-location.txt` pointing to the matching retained snapshot's `packs/ultimate-qa`. The helper/templates therefore survive removal or upgrade of the npm package and the original checkout. No `ULTIMATE_QA_KIT` is required for these recorded copies. Keep any existing `ULTIMATE_QA_KIT` override aligned with the intended kit revision; see the [QA source resolution](../packs/ultimate-qa/skills/ultimate-qa/SKILL.md). Moving/deleting retained snapshots can break installed QA workflows; reinstall matching core/client copies to refresh pointers before retiring old storage.
 
