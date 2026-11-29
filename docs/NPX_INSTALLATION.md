@@ -4,6 +4,8 @@ The external [skills CLI](https://github.com/vercel-labs/skills) can install thi
 
 This is the recommended direct route. Ordinary skills do not require a manual Git clone, ZIP download or local Python script. The CLI obtains the published source. Keep the [optional Python installer](../INSTALL.md#optional-local-copy-for-python-and-offline-use) for offline installation, manifest checks, generated QA kit pointers, retained backups and Markdown operation history. Its examples require obtaining a complete local collection first. The tools have separate lifecycle records; use the owner of an existing copy for updates/removal.
 
+For short terminal commands after a one-time local setup, the optional [dev-packs CLI](DEV_PACKS_CLI.md) wraps that Python lifecycle. It requires Node.js and Python, preserves matching QA snapshots, and installs/updates from a selected complete local source. It does not take ownership of npx-managed copies; continue using the commands below for those copies.
+
 ## Prerequisites and starting folder
 
 Install [Node.js 22.20+](https://nodejs.org/en/download), which supplies npm/npx, and [Git](https://git-scm.com/downloads) for repository fallback. Open a fresh terminal after installing missing tools. PowerShell, from any folder:

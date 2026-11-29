@@ -37,6 +37,12 @@ Remote commands use the published source; local unpushed changes are not availab
 
 **Ultimate QA core/client exception:** their templates/helpers must stay available after installation. Follow the [curl ZIP and npx setup](docs/NPX_INSTALLATION.md#ultimate-qa-support-files) to keep the kit and installed skills on the same source snapshot. This does not require a manual Git clone. Standalone QA specialists have their own runtime requirements.
 
+## Optional short dev-packs commands
+
+For a one-time installed command with local updates and recorded removal, use the [dev-packs CLI guide](docs/DEV_PACKS_CLI.md). This alternative requires Node.js 22.20+ with npm, Python 3.11+ and a complete local checkout/ZIP acquired using the steps below. From that collection root, `npm.cmd install --global . --install-links` installs the command; `dev-packs setup --source . --agent both` remembers the local source and agents. Use `npm` on Linux/macOS. No registry publication is claimed.
+
+From the application folder, `dev-packs add <skill-name>` installs a listed skill and `dev-packs update` updates recorded copies from the selected local source. Replace the placeholder with a real name from `dev-packs list`. Skill scope defaults to the current application; `--global` selects user scope. The guide covers prerequisites, verification/session refresh, dry runs, complete packs, agent choices, npm self-update and `dev-packs uninstall`. This shares Python ownership/history and retains durable QA snapshots; it does not migrate npx-managed copies.
+
 ## Update installed skills
 
 Use the installer that owns each copy and save custom edits first. To update only npx-managed copies recorded from this collection, use the [source-filtered project and global commands](README.md#update-installed-skills-with-npx). The [general npx update guide](docs/NPX_INSTALLATION.md#update-npx-managed-skills) also covers all-source updates, single-skill selection, explicit-agent/copy reinstallation and matching QA kit refresh. Remote updates use the published recorded source/ref, not local unpushed edits. Updating files does not run the skill; refresh the coding-agent session before a separate chat invocation.

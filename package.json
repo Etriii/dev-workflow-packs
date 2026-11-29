@@ -1,0 +1,15 @@
+{
+  "name": "dev-workflow-packs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local skill pack management for Codex and Claude Code",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": { "node": ">=22.20.0" },
+  "bin": { "dev-packs": "bin/dev-packs.js" },
+  "files": [
+    "bin/", "tools/*.py", "packs/", "docs/", "tests/",
+    "AGENTS.md", "CONTRIBUTING.md", "INSTALL.md", "UNINSTALL.md",
+    "SKILL_CATALOG.md", "CHANGELOG.md", "LICENSE.md", "VERSION"
+  ]
+}

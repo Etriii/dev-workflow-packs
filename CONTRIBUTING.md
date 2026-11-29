@@ -20,6 +20,8 @@ Every shipping skill must instruct the agent to answer in English regardless of 
 
 Reuse the shared installer and transaction engine under `tools/`. Keep runtime helpers and templates with their responsible pack or skill. If instructions depend on files outside the skill directory, document how both the recorded installer and the external `skills` CLI locate those files after installation. A cloned temporary source is not a durable kit location.
 
+The [local dev-packs CLI](docs/DEV_PACKS_CLI.md) is a Node launcher over that same Python lifecycle. Keep command parsing/selection in `tools/dev_packs.py`, durable source/preferences in `tools/dev_packs_store.py`, and payload safety/transactions with their existing owners. Node.js 22.20+ and Python 3.11+ are required for CLI tests. Use isolated npm prefixes and fake application/profile directories; do not install into a real profile to prove compatibility. Keep local package contents and collection ZIPs complete, including `bin/` and npm metadata. The package remains private until publication and license decisions are explicitly resolved.
+
 ## Document a change
 
 - Each skill README needs a purpose, useful invocation example, installation and update instructions, and runtime prerequisites. Link to its `SKILL.md`, pack README and collection installation guide.

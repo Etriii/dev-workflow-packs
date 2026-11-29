@@ -22,3 +22,7 @@ The ZIP contains the complete collection, both packs, required support files, sh
 5. For a versioned download, create the approved immutable tag and GitHub Release, then attach the ZIP and its SHA256SUMS. Record the real commit, tag, archive hash and release URL. A version file does not prove that a tag or release exists.
 
 The package builder uses local files and does not contact GitHub, push commits, select a license or create a release. No release signature or hosted compatibility acceptance is claimed.
+
+## Local npm CLI package
+
+`package.json` supplies the local `dev-packs` command and remains `private: true` with `UNLICENSED` status. No npm registry availability is claimed. The [CLI guide](DEV_PACKS_CLI.md) documents installation from a complete local source, self-update and uninstall. To inspect a local tarball, run `npm.cmd pack --ignore-scripts --pack-destination dist` from the collection root after creating `dist/`; use `npm` on Linux/macOS. The npm and ZIP payloads include the launcher, shared Python tools, both packs and their support files. Exclude caches, dependency directories, environment files and lifecycle state. Packaging is not permission to publish or change licensing.

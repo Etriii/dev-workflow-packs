@@ -54,7 +54,25 @@ Project scope is the example above. Add `-g` only when you want availability acr
 
 For Ultimate QA, follow the [pack setup](packs/ultimate-qa/README.md#install-with-npx) to retain its templates and helpers. A copied skill alone does not include the complete QA kit. [The npx guide](docs/NPX_INSTALLATION.md) covers individual skills, complete packs, removal and the existing kit-path setting.
 
-The external CLI owns its prompts, security assessments and lock files. Its installs do not write this collection's Markdown operation history or use our backup/recovery engine. Choose the Python installer below when those records and protections are required. Use the same installer for updates and removal of a given copy.
+The external CLI owns its prompts, security assessments and lock files. Its installs do not write this collection's Markdown operation history or use our backup/recovery engine. Choose the Python installer below or the local `dev-packs` CLI when those records and protections are required. Use the same installer for updates and removal of a given copy.
+
+## Short commands with dev-packs
+
+Alternative for repeated local use: install `dev-packs` once, then use `dev-packs blocker-check`, `dev-packs update`, `dev-packs remove blocker-check` and `dev-packs uninstall`. The CLI remembers agents and a local update source, reuses the recorded Python lifecycle, and retains matching QA support snapshots outside the npm installation. CLI removal preserves skills, history, backups and required support files.
+
+Prerequisites: Node.js 22.20+ with npm and Python 3.11+. Obtain a complete local checkout/ZIP using the [acquisition instructions](INSTALL.md#optional-local-copy-for-python-and-offline-use). PowerShell or CMD, starting in its root containing `package.json`, `tools/` and `packs/`, run these separately:
+
+```text
+npm.cmd install --global . --install-links
+```
+
+```text
+dev-packs setup --source . --agent both
+```
+
+Use `npm` on Linux/macOS; choose `codex` or `claude` instead of `both` for one agent. Reopen the terminal if npm's executable directory was newly added to PATH. If PowerShell blocks the generated `.ps1` shim, use `dev-packs.cmd` with the same arguments. Then run `dev-packs --version` and `dev-packs list` to verify. From the target application, install skills with `dev-packs add <skill-name>`; replace the placeholder with a listed name. Refresh the agent session before the separate chat invocation. Skill operations default to the current application; `--global` explicitly selects user scope. Installing the command globally does not install skills globally.
+
+The package is local-only and has not been published to npm. `update` uses the configured local source without pulling Git; `self-update` refreshes the command from that source. Existing npx-managed skills stay with npx. Read the [complete CLI command and uninstall guide](docs/DEV_PACKS_CLI.md) for pack selection, approvals, dry runs, source changes, retained storage and recovery.
 
 ## Update installed skills with npx
 

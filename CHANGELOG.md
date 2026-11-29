@@ -2,6 +2,8 @@
 
 ## Unreleased collection 0.1.0
 
+- Add a local npm-installed `dev-packs` command for skill/pack installation, scoped updates and removal, CLI self-update/uninstall and transaction recovery. Reuse recorded Python ownership, checksums and atomic multi-pack commits; retain matching QA support snapshots outside the npm package and preserve npx ownership and local edits.
+
 - Separate implementation-plan prerequisites, task acceptance and release gates; add baseline/repair ownership checks for new packages, root-cause triage, bounded stabilization requests and new-versus-historical evidence handoffs while preserving saved package authority.
 
 - Add clarify for evidence-backed requirement and planning questions, concrete examples, answer provenance and optional composition with review/planning workflows; keep clarification chat-only and preserve the owning workflow checkpoints.

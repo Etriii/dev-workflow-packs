@@ -1,0 +1,10 @@
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.env
+**/.env.*
+**/.agent-skills/
+**/.skills-install-backups/
+**/.skills-install-transaction/
+dist/
+node_modules/

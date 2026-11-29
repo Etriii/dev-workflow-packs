@@ -1,5 +1,17 @@
 # Collection verification
 
+## Local dev-packs CLI, 2026-11-29
+
+Added a local npm-installed terminal command over the existing Python lifecycle. No skill payload or native chat interface changed. Verification used Windows, Node.js 24.19.0, npm 11.17.0 and Python 3.12.10, disposable projects/profiles, and isolated npm prefixes/cache directories. No real profile installation, npm publication, Git push or native coding-agent discovery was performed.
+
+- Focused CLI behavior: 14 tests passed, covering read-only previews/listing, remembered preferences, alias installation, both agents, global/project separation, multi-pack validation before mutation, source updates and retained backups, local-edit protection, npx ownership, corrupt preferences/snapshots and CLI npm routing.
+- Real local npm lifecycle: installation as a copy, generated terminal command, configured local source, skill installation, CLI self-update, uninstall, reinstall and skill removal passed. CMD and PowerShell `.cmd` shim version checks passed. Installed skills and matching QA support files survived CLI removal; skill removal retained backups/history and the support snapshot.
+- Full collection suite: 216 of 217 tests passed. The unrelated existing `test_installer.CatalogTests.test_all_shipping_skills_have_valid_identity_and_verified_payload` expected-file list omits the tracked implementation-plan `references/verification.md`. An isolated archive of unchanged HEAD reproduced that exact failure; the test and skill payload were preserved.
+- QA pack suite: 10 tests passed. Shipping skill checks: 44 PASS, 0 FAIL; native compatibility and instruction adherence retain the checker's NOT VERIFIED status. UI/UX mirrors matched; Node launcher syntax and changed documentation file links passed.
+- Local npm tarball inspection confirmed the launcher, shared installer and complete QA support files, with bytecode, dependency directories and installation state absent. Collection ZIP packaging passed. These are local artifact/file-management checks, not hosted distribution, runtime QA or native agent-loading proof.
+
+The npm package remains private and local-only. Updates read a selected complete local checkout/ZIP; the CLI does not pull Git or fetch remote sources. CLI removal intentionally retains preferences, support snapshots, installed skills, scope history and backups. Existing npx-managed copies require their original installer.
+
 ## Request Review skill, 2026-11-22
 
 Added `request-review` as a self-contained Developer Skills review with instructions, output/state references, a standard-library ledger validator, usage README, metadata and a payload manifest. The review interface stays in agent chat; the helper validates recorded IDs, source coverage, PDF page inventory status, decision provenance, relative file references and handoff content. It does not translate feedback, inspect PDF pixels, verify access rules or decide whether a defect is real.

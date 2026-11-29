@@ -11,6 +11,12 @@ npx skills@1.7.4 remove --skill system-settings
 
 For an intended global removal, add `-g` only if that was the original scope. Save local edits first and check the actual destination after removal; the npx guide describes shared-agent directory behavior.
 
+## Local dev-packs command
+
+For skills managed by the local CLI or the shared Python installer, run `dev-packs remove <skill-name>` from the original application folder, replacing the placeholder with its installed name. Add `--global` for an original user-scope copy and select the original agents with `--agent` when necessary. Preview with `--dry-run`. Edited or npx-managed copies are preserved. Removal retains content backups and Markdown history.
+
+To remove the CLI itself from any terminal folder, run `dev-packs uninstall`; it displays a summary and asks for approval. The fallback is `npm.cmd uninstall --global dev-workflow-packs` (`npm` on Linux/macOS). Installed skills, `.dev-packs` preferences/support snapshots and scope-owned backups/history remain. Keep retained QA snapshots while installed core/client pointers depend on them. See the [complete CLI uninstall and reinstall contract](docs/DEV_PACKS_CLI.md#uninstall-and-reinstall).
+
 ## Optional Python-managed removal
 
 The remaining guide applies to copies managed by the collection's Python installer. Obtain or locate the complete local collection using [these steps](INSTALL.md#optional-local-copy-for-python-and-offline-use), then open PowerShell in its inner root containing `tools/` and `packs/`. The script below is a local file; it is not available merely because a skill was installed. Do not use it to force-remove an npx-owned copy.

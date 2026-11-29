@@ -1,5 +1,6 @@
 * text=auto
 /packs/** text eol=lf
 /tools/** text eol=lf
+/bin/** text eol=lf
 /tests/** text eol=lf
 *.md text eol=lf

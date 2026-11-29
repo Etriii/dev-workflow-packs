@@ -10,14 +10,14 @@ from catalog import bundle, safe_path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-TOP_FILES = ("README.md", "AGENTS.md", "CONTRIBUTING.md", "INSTALL.md", "UNINSTALL.md", "SKILL_CATALOG.md", "CHANGELOG.md", "LICENSE.md", "VERSION", ".gitattributes", ".gitignore")
-EXCLUDED = {".git", "__pycache__", ".venv", "dist", ".agent-skills", ".skills-install-backups", ".skills-install-transaction"}
+TOP_FILES = ("README.md", "AGENTS.md", "CONTRIBUTING.md", "INSTALL.md", "UNINSTALL.md", "SKILL_CATALOG.md", "CHANGELOG.md", "LICENSE.md", "VERSION", ".gitattributes", ".gitignore", "package.json", ".npmignore")
+EXCLUDED = {".git", "__pycache__", ".venv", "dist", "node_modules", ".agent-skills", ".skills-install-backups", ".skills-install-transaction"}
 
 
 def distribution_files(root: Path) -> dict[str, bytes]:
     """Include collection-owned source trees and reject linked distribution content."""
     paths = [root / name for name in TOP_FILES]
-    for tree in ("packs", "tools", "tests", "docs"):
+    for tree in ("packs", "tools", "tests", "docs", "bin"):
         for path in (root / tree).rglob("*"):
             parts = path.relative_to(root).parts
             if any(part in EXCLUDED for part in parts):

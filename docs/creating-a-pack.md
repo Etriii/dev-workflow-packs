@@ -2,6 +2,8 @@
 
 Add `packs/<lowercase-hyphenated-name>/`. Put each installable skill at `skills/<unique-skill-name>/SKILL.md`; keep reusable helpers, references and templates with the pack. Use names unique across the collection. Keep each directory name equal to its frontmatter name.
 
+The optional [dev-packs CLI](DEV_PACKS_CLI.md) discovers those unique names, uses the shared recorded installer, and retains complete pack/tool snapshots for durable support files. Keep npm and ZIP payloads complete when adding a pack or pack-wide dependency. Direct npx installation remains the leading documented route; document the matching external support-kit setup separately.
+
 ```text
 packs/my-pack/
   README.md
