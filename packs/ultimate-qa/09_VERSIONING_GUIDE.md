@@ -20,8 +20,8 @@ Read <template folder>/README.md and follow it for this project: qa v2
 |---|---|
 | *(nothing)* | Continue the current version: audit → plan, then stop |
 | **`qa v2`**, `qa v3` … (also `next version`, `new qa version`, `start v2`) | Open a new QA version: ask for the progress folder, carry everything forward, re-audit against the current code |
-| **`qa gaps`** | Run (or re-run) only the system-gap hunt → `06_System_Gaps_Report` |
-| **`qa destroy`** | Run (or re-run) only destructive testing → `07_Destructive_Test_Report` (needs the gate in `08_DESTRUCTIVE_TESTING.md`) |
+| **`qa gaps`** | Run (or re-run) only the system-gap hunt → `system-gaps-report` |
+| **`qa destroy`** | Run (or re-run) only destructive testing → `destructive-test-report` (needs the gate in `08_DESTRUCTIVE_TESTING.md`) |
 | **`qa adopt <path> : <instructions>`** | Make the kit follow another project's phase structure – see `10_PHASE_ADAPTER.md` |
 | **`qa intake`** | Redo the intake questions and update the conditions file |
 | **`qa status`** | Write nothing; report where the project stands: current version, open items, what is waiting on whom |
@@ -47,7 +47,9 @@ The version keyword is the important one. `qa v2` means: *read everything in `qa
 │   │   ├── md/    QA reports and plan ← markdown sources
 │   │   ├── docs/  matching Word files
 │   │   ├── evidence/
-│   │   └── archive/YYYYMMDDTHHMMSSZ-<unique-id>/           ← previous drafts within this version
+│   │   ├── md/old_files/v1_<name>.md                         ← previous changed report editions
+│   │   ├── docs/old_files/v1_<name>.docx                     ← earlier Word copy when present
+│   │   └── pdfs/old_files/v1_<name>.pdf                      ← earlier PDF copy when present
 │   └── client/                       ← only when `$ultimate-qa-client prepare` runs
 │       ├── md/    client report and approval checklist
 │       ├── docs/  matching Word files
@@ -55,8 +57,8 @@ The version keyword is the important one. `qa v2` means: *read everything in `qa
 │       └── after_implementation/      ← only after separately authorized work
 ├── v2/                               ← same shape; created by `qa v2`
 │   └── recommendations/              ← client/ remains absent until requested
-│       ├── md/    00_Carry_Over.md   ← what came from v1 and in what state (v2+ only), then 01_… as in v1
-│       └── docs/  00_Carry_Over.docx
+│       ├── md/    carry-over.md   ← what came from v1 and in what state (v2+ only), then 01_… as in v1
+│       └── docs/  carry-over.docx
 └── removed/
     └── v2/
         ├── REMOVED_ITEMS.md          ← the list: what was removed, from where, why, who decided
@@ -77,9 +79,9 @@ Before creating any `vN/` folder, ask:
 >
 > Also: anything from version 1 you want **dropped** rather than carried – items that no longer apply because the feature was removed or the decision changed? Tell me which and why, and I will move them to the removed folder with your reason.
 
-Wait for the answer to that first question. It is the one input that decides whether v2 is accurate; guessing it produces a version 2 that re-reports work the team already finished. If the user says "none" or does not answer within the run, proceed using v1's `02_Change_Log`, the git history since v1's date, and the current code – and record that in `06_PROGRESS_SOURCES.md` as the source used.
+Wait for the answer to that first question. It is the one input that decides whether v2 is accurate; guessing it produces a version 2 that re-reports work the team already finished. If the user says "none" or explicitly authorizes a source-based fallback, proceed using v1's `change-log`, the git history since v1's date, and the current code – and record that in `06_PROGRESS_SOURCES.md` as the source used.
 
-Record what you were given in `qa-findings/requirements/06_PROGRESS_SOURCES.md`: path, what kind of source it is, the date range it covers, and how much you trust it.
+Silence is not an answer. Save the pending question and exact continuation prompt while continuing independent checks. Record what you were given in `qa-findings/requirements/06_PROGRESS_SOURCES.md`: path, what kind of source it is, the date range it covers, and how much you trust it.
 
 ### Step 2 – Reconcile every open item against reality
 
@@ -87,19 +89,19 @@ Take every `F-nnn`, `G-nnn`, `D-nnn`, `IDEA-nnn`, `P-nn` and `CON-nnn` from all 
 
 | Carry state | Meaning | Where it goes in vN |
 |---|---|---|
-| `CLOSED-VERIFIED` | Fixed, and you confirmed it in the code or by using the app | Listed in `00_Carry_Over.md`, not re-opened |
+| `CLOSED-VERIFIED` | Fixed, and you confirmed it in the code or by using the app | Listed in `carry-over.md`, not re-opened |
 | `CLOSED-CLAIMED` | The progress source says done, you could not verify it | Carried as open with a note; re-tested in this version |
 | `OPEN-CARRIED` | Still present, unchanged | Carried with its original number and its full history |
 | `OPEN-CHANGED` | Still present but different now (smaller, larger, moved) | Carried with its original number, plus a "what changed since v1" line |
 | `REGRESSED` | Was fixed in an earlier version, is broken again | Carried with its original number, severity raised one step, and the version it regressed from named |
-| `REJECTED-STANDING` | The client rejected it and the reason still holds | Listed once in `00_Carry_Over.md` with the client's original words. **Not** re-proposed as if new |
+| `REJECTED-STANDING` | The client rejected it and the reason still holds | Listed once in `carry-over.md` with the client's original words. **Not** re-proposed as if new |
 | `REJECTED-REVISIT` | The client rejected it but the circumstances changed (it now causes a live problem) | Re-proposed **as the same number**, with a short "why we are raising this again" |
 | `SUPERSEDED` | A newer finding replaces it | Points at the new number |
 | `REMOVED` | Deliberately dropped from the scope of the review | Moved to `removed/vN/` with a reason (below) |
 
 Numbers never change and never get reused. `F-012` is `F-012` in v1, v2 and v5. A finding closed in v1 and regressed in v3 is still `F-012`, with three history lines under it.
 
-### Step 3 – Write `vN/00_Carry_Over.md`
+### Step 3 – Write `vN/carry-over.md`
 
 The first document of a new version, before any new checking. Sections:
 
@@ -149,7 +151,7 @@ One section per version, newest at the top, written or updated at the end of eve
 ```
 ## v2 – 2026-04-10 (supersedes v1, 2026-03-04)
 - Trigger: user typed "qa v2"
-- Progress sources: docs/PROGRESS.md (given by user), optional v1/client/after_implementation/md/02_Change_Log.md, git log v1.0.0..HEAD
+- Progress sources: docs/PROGRESS.md (given by user), optional v1/client/after_implementation/md/change-log.md, git log v1.0.0..HEAD
 - Carried: 41 items (12 closed-verified, 3 closed-claimed, 21 open, 2 regressed, 3 rejected-standing)
 - Removed: 3 (see removed/v2/REMOVED_ITEMS.md)
 - New in this version: 17 findings, 4 gaps, 6 destructive findings

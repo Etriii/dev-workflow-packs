@@ -58,7 +58,7 @@ CLIENT_LANGUAGE: English
 REVIEWER_NAME:          # printed on the cover of each document, e.g. "Juan Dela Cruz, QA lead"
                         # blank → "QA review"
 
-OUTPUT_FORMAT: docx     # docx = Word file + the .md it was built from (default) | md = markdown only
+OUTPUT_FORMAT: docx     # docx = Word file + Markdown source (default) | md = Markdown only; export-pdf separately creates Word and PDF copies after review
 
 CAN_RUN_APP: auto       # auto | yes | no
                         #   yes/auto = the agent may start the app locally (dev build, test data) and use it

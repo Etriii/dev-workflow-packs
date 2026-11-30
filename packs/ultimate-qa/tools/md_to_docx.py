@@ -5,7 +5,7 @@ md_to_docx.py – turn a QA-template markdown document into a consistently style
 Usage
   python md_to_docx.py recommendations/02_QA_Audit_Report.md            # → 02_QA_Audit_Report.docx next to it
   python md_to_docx.py file.md -o /somewhere/else/name.docx              # choose the output path
-  python md_to_docx.py --all recommendations/                            # convert every NN_*.md in the folder
+  python md_to_docx.py --all recommendations/                            # convert current report .md files in the folder
   python md_to_docx.py --all v1/recommendations/md --outdir v1/recommendations/docs   # the md/ -> docs/ split
   python md_to_docx.py file.md --page letter                             # US Letter instead of A4
 
@@ -883,7 +883,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Convert QA-template markdown to a styled Word document.")
     ap.add_argument("inputs", nargs="*", help="markdown file(s)")
     ap.add_argument("-o", "--output", help="output .docx (only with a single input)")
-    ap.add_argument("--all", metavar="FOLDER", help="convert every NN_*.md in FOLDER")
+    ap.add_argument("--all", metavar="FOLDER", help="convert descriptive or legacy numbered .md files in FOLDER")
     ap.add_argument("--outdir", metavar="FOLDER",
                     help="write the .docx files into FOLDER instead of next to the .md "
                          "(used for the md/ -> docs/ split)")
@@ -894,7 +894,7 @@ def main(argv=None):
     files = list(args.inputs)
     if args.all:
         for name in sorted(os.listdir(args.all)):
-            if re.match(r"^\d{2}_.*\.md$", name):
+            if re.match(r"^(?:\d{2}_.*|[a-z][a-z0-9-]*)\.md$", name):
                 files.append(os.path.join(args.all, name))
     if not files:
         ap.error("give at least one .md file or --all FOLDER")

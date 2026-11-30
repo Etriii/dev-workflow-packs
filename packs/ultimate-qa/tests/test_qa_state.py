@@ -33,7 +33,7 @@ class QAStateTests(unittest.TestCase):
         return project
 
     def command(self, command, *args, project=None):
-        return subprocess.run([sys.executable, str(SCRIPT), command, "--project",
+        return subprocess.run([sys.executable, "-B", str(SCRIPT), command, "--project",
                                str(project or self.project), *args], capture_output=True, text=True)
 
     def initialize(self, project=None):

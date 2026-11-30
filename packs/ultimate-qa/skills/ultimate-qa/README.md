@@ -142,20 +142,25 @@ Enter these in the same target application's agent chat:
 | Request | Behavior and stopping point |
 |---|---|
 | `$ultimate-qa run` | Initialize or reconcile the active review, audit relevant areas, and produce the improvement plan in one workflow. Stop before implementation. |
+| `$ultimate-qa run --step` | Recommended: finish one next eligible unit, save its handoff, and give the exact continuation prompt. Can combine with `--client`. |
 | `$ultimate-qa run --client` | Complete that review, then prepare optional client deliverables when the client skill and document tools are available. Stop before implementing or sending them. |
 | `$ultimate-qa initialize` | Complete intake, preflight and versioned state/template preparation. Use when setup alone is wanted. |
 | `$ultimate-qa audit request creation and approval` | Audit the named scope in an initialized review; save findings and executed evidence. Replace the example scope. |
+| `$ultimate-qa verify` | Review the full coverage ledger and raw evidence; advance only when its gate passes. |
 | `$ultimate-qa plan` | Build the improvement plan from current findings/gaps and existing plans. No automatic client files or implementation. |
+| `$ultimate-qa export-pdf` | Read current final Markdown reports and create matching Word and PDF copies in the application. Requires a reviewed plan, Python `python-docx`, LibreOffice, and Poppler; inspect every PDF page before delivery. |
 | `$ultimate-qa status` | Read current version state, findings and next action without file changes. |
 | `$ultimate-qa next-version` | Reconcile unresolved work against current evidence, preserve earlier versions, create the next version and audit for new issues. |
 
-There is no `--auto` switch: `run` is the supported continuous intake/audit/plan request. It asks only unanswered intake questions and resumes after the reply. If setup or checks are blocked, provide the missing input/service and repeat the original invocation, retaining `--client` if supplied. `status` identifies the recorded next action; repeating a still-applicable completed `run` does not create another version. Use `next-version` explicitly for that transition.
+There is no `--auto` switch: `run` is continuous and `run --step` is the recommended bounded form. Both checkpoint after each unit and give the next prompt. They ask only unanswered intake questions and resume after the reply. If setup or checks are blocked, provide the missing input/service and repeat the original invocation, retaining `--client` if supplied. `status` identifies the recorded next action; repeating a still-applicable completed `run` does not create another version. Use `next-version` explicitly for that transition. Unknown or duplicate flags are invalid.
 
-Expected output lives under the verified application's `qa-findings/` root: version state, requirements, audit/gap reports, improvement plan, and evidence with commands/results. Optional client files appear only when requested. A missing state directs standalone `audit` or `plan` back to initialization. Bare invocation is not documented as a complete run; use `run` explicitly. `--client` does not convert the plan into implementation approval.
+Expected output lives under the verified application's `qa-findings/` root: version state, coverage, requirements, descriptive Markdown reports in `md/`, matching Word files in `docs/`, PDFs in `pdfs/` after export, old changed editions in each format's `old_files/`, and evidence with commands/results. Optional client files appear only when requested. A missing state directs standalone `audit` or `plan` back to initialization. Bare invocation is not documented as a complete run; use `run` explicitly. `--client` does not convert the plan into implementation approval.
 
 ## Prerequisites and limits
 
 Requires the complete QA kit, Python 3.11+, Git and an existing application repository. Use the application's own runtime, test accounts and safe environment. Docker-dependent checks remain blocked when Docker is unavailable. Client documents require the optional client skill.
+
+PDF export also requires `python-docx`, LibreOffice (`soffice`), and Poppler (`pdfinfo`, `pdftoppm`) on PATH. Markdown is the source; export creates `docs/` and `pdfs/` siblings and page previews for inspection. Missing tools leave export pending with an exact retry prompt.
 
 The workflow stops at recommendations. Code implementation, destructive tests, deployment and sending documents need separate authorization.
 

@@ -4,6 +4,8 @@ You are reading this because someone opened a project in you and said something 
 
 When invoked through an installed `$ultimate-qa` or `$ultimate-qa-client` skill, follow its explicit command boundary and `13_SKILLS_AND_AUTOMATION.md` for preflight, machine-readable state, and evidence classification. `$ultimate-qa run` performs initialization, audit, and plan in order; `--client` adds client preparation after the plan. Neither command implies implementation, and a pending process is not a failed or manual check.
 
+`$ultimate-qa run --step` is the recommended bounded alternative. After every unit, save a handoff and next prompt. Full `run` may continue through eligible units in one session using the same evidence and decision gates. Descriptive current report filenames and `old_files/vN_<name>` archives supersede older numbered examples below; existing reviews remain readable.
+
 Two folders matter and they are different things:
 
 | Folder | What it is | May you write to it? |
@@ -55,7 +57,7 @@ You also do the thing scanners cannot: you ask whether the system models reality
    │   └── client/{md,docs,decisions,questions,archive}/   (only when requested)
    └── removed/                    (only when something is dropped)
    ```
-   Older projects may have `qa-findings/recommendations/` directly, or `recommendations/` in the project root. Move them into `qa-findings/v1/`, split the `.md` and `.docx` into `md/` and `docs/`, reconstruct `VERSIONS.md`, and say in one line that you did. Only move a folder after confirming it came from this kit (it contains `01_RUN_SETTINGS.md`, `01_Project_Map.md` or `01_Client_Summary.md`); a project's own `requirements/` folder must be left alone.
+   Older projects may have `qa-findings/recommendations/` directly, or `recommendations/` in the project root. Move them into `qa-findings/v1/`, split the `.md` and `.docx` into `md/` and `docs/`, reconstruct `VERSIONS.md`, and say in one line that you did. Only move a folder after confirming it came from this kit (it contains `01_RUN_SETTINGS.md`, `project-map.md` or `client-summary.md`); a project's own `requirements/` folder must be left alone.
 4. **`requirements/`** – if it does not exist, create it by copying every file from `<template folder>/04_REQUIREMENTS_TEMPLATE/` and then **pre-fill** what you can detect in `02_PROJECT_CONTEXT.md` (project name, what it does, stack, roles you find in the code, pages/routes, environments from config, how to run it) and the intake answers. Leave what you cannot detect blank. Tell the user in one short paragraph what you pre-filled and what they should complete. Do **not** stop – continue with the run.
    If it exists, never overwrite or "fix" the user's files. You may **append**: questions under *Questions for the client* in `03_IMPLEMENTATION_IDEAS.md`, new rows in `04_CONDITIONS.md`, new sections in `05_PHASE_MAP.md` and `06_PROGRESS_SOURCES.md`.
 5. **The version folder.** Use the version in `qa-findings/state.json`; a newer directory can be a partial write and must not silently become current. Reconcile conflicting state or an explicitly requested version before proceeding. Opening a new version follows §9b – it always asks for the progress source first.
@@ -117,11 +119,11 @@ BROWSER_TOOL: auto | yes | no                    BROWSER_TARGET: <the only addre
 
 | What exists | Do |
 |---|---|
-| A new version was just opened and `00_Carry_Over.md` is missing | Write the carry-over document first (§9b) |
-| No `recommendations/md/03_QA_Audit_Report.md` | `audit` (§7), then gaps (§7b) and destructive (§7c) if enabled |
-| Audit exists, gaps enabled and `06_System_Gaps_Report.md` missing | `gaps` (§7b) |
-| Audit exists, destructive authorised and `07_Destructive_Test_Report.md` missing | `destroy` (§7c) |
-| Audit exists, no `04_Improvement_Plan.md` | `plan` (§8) (warn if `03_IMPLEMENTATION_IDEAS.md` still has only the example ideas) |
+| A new version was just opened and `carry-over.md` is missing | Write the carry-over document first (§9b) |
+| No `recommendations/md/qa-audit-report.md` | `audit` (§7), then gaps (§7b) and destructive (§7c) if enabled |
+| Audit exists, gaps enabled and `system-gaps-report.md` missing | `gaps` (§7b) |
+| Audit exists, destructive authorised and `destructive-test-report.md` missing | `destroy` (§7c) |
+| Audit exists, no `improvement-plan.md` | `plan` (§8) (warn if `03_IMPLEMENTATION_IDEAS.md` still has only the example ideas) |
 | Audit and plan exist | Report the QA result and stop; client packaging runs only with `$ultimate-qa run --client` or `$ultimate-qa-client prepare`, and implementation requires separate instruction |
 
 `MODE: full` means complete QA audit and plan. It never starts implementation. Client preparation follows only when explicitly requested, including `--client` with `$ultimate-qa run`.
@@ -137,7 +139,7 @@ BROWSER_TOOL: auto | yes | no                    BROWSER_TARGET: <the only addre
 - **No code changes in `audit`, `gaps` or `plan`.** Read-only, apart from the set-up in §2. Running tests, linters and audit commands is fine. Destructive testing (§7c) changes a test environment, never code.
 - **Decisions are recorded, not remembered.** Every judgement call that could reasonably have gone another way becomes a row in `requirements/04_CONDITIONS.md`: the options, your decision, why, and the risk of the other choice. Two rules follow from it, and they are not optional:
   - **An unreviewed condition means your decision stands** – apply it and keep going. Never stall a run waiting for a condition to be ticked.
-  - **When the user overrules you, build their version** – and make sure the row carries their **justification** (or `none given`), while your original recommendation and risk note stay in the row untouched. Repeat the remaining risk once in `02_Change_Log` § *Built against our recommendation*. Say it neutrally, once; do not re-litigate it in every document.
+  - **When the user overrules you, build their version** – and make sure the row carries their **justification** (or `none given`), while your original recommendation and risk note stay in the row untouched. Repeat the remaining risk once in `change-log` § *Built against our recommendation*. Say it neutrally, once; do not re-litigate it in every document.
 - **Secrets.** Never print `.env` values, passwords, keys or tokens – not in documents, not in the chat, not in evidence files. If you find secrets committed to the repository, raise it as a finding under `QA 7.9`, severity Critical, and describe *where* without quoting the value.
 - **Two audiences in one document.** Lead with plain English a business owner understands; put the technical note for the developer after it, clearly labelled. Use the wording in Appendix A of the checklist for business impact.
 - **Outputs go in the current version folder**, markdown in `md/`, Word in `docs/`. Never overwrite a previous document without archiving it first (§10). Never write the client summary or the change log before implement mode has run.
@@ -165,13 +167,13 @@ This is the most important instruction in the kit. The client should feel a care
 
 ---
 
-## 7. MODE: audit (Phase 1a) → writes `01_Project_Map`, `02_Access_Matrix` and `03_QA_Audit_Report`
+## 7. MODE: audit (Phase 1a) → writes `project-map`, `access-matrix` and `qa-audit-report`
 
-### Step 1 – Map the project (read-only) → `01_Project_Map`
+### Step 1 – Map the project (read-only) → `project-map`
 
 Follow the template. Cover: stack and versions; how to run it locally (commands you actually tried and whether they worked); every page / screen and API endpoint as a table (method, path, plain-English name, handler file, login required?, role required?); roles and how permissions are enforced (and any route with none); data model (main records, who owns them, tenant scoping); lists and whether they are paginated server-side, client-side or not at all; authentication, sessions, password storage, 2FA, reset flow; rate limiting, caching, jobs, scheduled tasks; integrations and where their credentials come from; environments and how they are separated; tests (framework, what they cover, how to run them, current pass/fail); error handling, logging, monitoring; the documents you were given at intake and which of them you could read; anything unusual or risky you noticed. Write it so a new developer *or* a project manager could read it.
 
-### Step 2 – Check every item in `SCOPE` → `03_QA_Audit_Report`
+### Step 2 – Check every item in `SCOPE` → `qa-audit-report`
 
 For each checklist item:
 
@@ -198,13 +200,13 @@ Always run these where the tooling exists and put the raw output in `evidence/`:
 
 Then fill the **Summary** (counts per section, top risks in client wording, blockers) and the **Recommendations review** (for each section's `R-n.n` list: already in place / proposed / not needed here, one line each). Sections 15 and 16 get their statuses here too, with their findings written up in their own documents.
 
-### Step 3 – Cross the pages with the roles → `02_Access_Matrix`
+### Step 3 – Cross the pages with the roles → `access-matrix`
 
-From what Steps 1–2 found, build the access matrix (template §E). It is numbered `02` – before the audit report in reading order – even though it is written last, from what the checks reveal. Every page and endpoint from `01_Project_Map` as a row, every role as a column, each cell the access **observed** (by using the test accounts and reading the routes – never menu visibility). Mark wrong cells in bold with the finding number. This document answers checklist item 8.1 and is rebuilt from the code on every run.
+From what Steps 1–2 found, build the access matrix (template §E). It is numbered `02` – before the audit report in reading order – even though it is written last, from what the checks reveal. Every page and endpoint from `project-map` as a row, every role as a column, each cell the access **observed** (by using the test accounts and reading the routes – never menu visibility). Mark wrong cells in bold with the finding number. This document answers checklist item 8.1 and is rebuilt from the code on every run.
 
 ---
 
-## 7b. MODE: gaps → writes `06_System_Gaps_Report`
+## 7b. MODE: gaps → writes `system-gaps-report`
 
 Runs in the audit stage, after the checklist pass, whenever `GAP_HUNT: yes` (the default) or the user typed `qa gaps`. Method, the eleven gap classes, the worked library example and the finding format: **`07_SYSTEM_GAPS_GUIDE.md`** – read it before starting.
 
@@ -214,7 +216,7 @@ Each `G-nnn` gives: what the system assumes, what is actually true, where you sa
 
 ---
 
-## 7c. MODE: destroy → writes `07_Destructive_Test_Report`
+## 7c. MODE: destroy → writes `destructive-test-report`
 
 **Only when the gate in `08_DESTRUCTIVE_TESTING.md` §1 is fully satisfied**: permission (`DESTRUCTIVE_TESTING` or the user's yes), a named non-production `DESTRUCTIVE_TARGET`, test data, sandbox third-party credentials, a way to restore, and no blast radius beyond the app. If any part is missing, write no destructive test at all: mark Section 16 `NEEDS-MANUAL` in the audit report, say which part of the gate was missing, and carry on.
 
@@ -224,13 +226,13 @@ Record what held as well as what broke. `D-nnn` findings say what was done, what
 
 ---
 
-## 8. MODE: plan → writes `04_Improvement_Plan`, updates `02_Access_Matrix`
+## 8. MODE: plan → writes `improvement-plan`, updates `access-matrix`
 
 Merge five sources into one backlog: every `FAIL`, every `MISSING`, every `G-nnn` gap, every `D-nnn` destructive failure, and every `IDEA-nnn` from `requirements/03_IMPLEMENTATION_IDEAS.md` (plus any plan the user gave you at intake). Include the ★ recommendations you marked *proposed*.
 
 For each idea or user-supplied plan item: give it a verdict (§0 / `06_INTAKE_AND_CONDITIONS.md` Part 2), map it to checklist sections, check whether the codebase **already** satisfies it (say so and mark *Already covered*), note overlaps with findings (one change may close several items), and flag conflicts or decisions needed. Anything you advise against still appears – with your reasoning – and becomes a condition, never a silent deletion.
 
-Every entry names the **pages affected** (with addresses) as well as the files, and marks any page the item creates as **(new page)**; the *Where each item lands* table repeats this as one overview of page, **roles affected** and file, and every **(new page)** is added to `02_Access_Matrix` → *Future pages*. Number plan entries `P-01`, `P-02` … in phase-then-priority order. Every entry says what it *closes* (`F-nnn`, `G-nnn`, `D-nnn`, `IDEA-nnn`, `QA x.y`, `R-x.n`) and, where relevant, which condition it rests on (`CON-nnn`). Plan refs are permanent for the project, like finding numbers.
+Every entry names the **pages affected** (with addresses) as well as the files, and marks any page the item creates as **(new page)**; the *Where each item lands* table repeats this as one overview of page, **roles affected** and file, and every **(new page)** is added to `access-matrix` → *Future pages*. Number plan entries `P-01`, `P-02` … in phase-then-priority order. Every entry says what it *closes* (`F-nnn`, `G-nnn`, `D-nnn`, `IDEA-nnn`, `QA x.y`, `R-x.n`) and, where relevant, which condition it rests on (`CON-nnn`). Plan refs are permanent for the project, like finding numbers.
 
 Use **one** priority scale everywhere (it matches the Word checklist):
 
@@ -260,7 +262,7 @@ Full rules: **`09_VERSIONING_GUIDE.md`**. The order is fixed:
 2. Record what you were given in `requirements/06_PROGRESS_SOURCES.md`.
 3. Create `qa-findings/v<N>/` for QA state and `recommendations/`. The prior version's `client/` folder remains historical; do not copy or create it unless client output is requested for this version.
 4. Give every previous `F-nnn`, `G-nnn`, `D-nnn`, `IDEA-nnn`, `P-nn` and `CON-nnn` a carry state (`CLOSED-VERIFIED`, `CLOSED-CLAIMED`, `OPEN-CARRIED`, `OPEN-CHANGED`, `REGRESSED`, `REJECTED-STANDING`, `REJECTED-REVISIT`, `SUPERSEDED`, `REMOVED`) – **verified against the code**, not against what the progress file claims.
-5. Write `v<N>/recommendations/md/00_Carry_Over.md` (template §P) before any new checking.
+5. Write `v<N>/recommendations/md/carry-over.md` (template §P) before any new checking.
 6. Move anything genuinely dropped to `qa-findings/removed/v<N>/` and list it in `REMOVED_ITEMS.md` with a real reason and a named decider (template §R). Never re-report a removed item as new later.
 7. Run the QA version normally (audit → gaps → destructive → plan), re-verifying carried items instead of rediscovering them, and continuing the numbering from the highest number ever used. Do not create `client/` unless separately requested.
 8. Update `qa-findings/VERSIONS.md` at the end (template §Q).
@@ -288,7 +290,7 @@ Write no files. Report in chat: the current version and what exists in it, count
 - Write each document as markdown in the version's `md/` folder, then convert into `docs/`:
   ```
   python "<template folder>/tools/md_to_docx.py" --all qa-findings/v1/recommendations/md --outdir qa-findings/v1/recommendations/docs
-  python "<template folder>/tools/md_to_docx.py" qa-findings/v1/recommendations/md/04_Improvement_Plan.md -o qa-findings/v1/recommendations/docs/04_Improvement_Plan.docx
+  python "<template folder>/tools/md_to_docx.py" qa-findings/v1/recommendations/md/improvement-plan.md -o qa-findings/v1/recommendations/docs/improvement-plan.docx
   ```
   (needs `pip install python-docx`). If the script cannot run, fall back to `pandoc NN_Name.md -o NN_Name.docx`; if that is unavailable too, deliver the `.md`, say so, and tell the user how to convert it later.
 - After converting, open the result once (or render it) and check that headings, tables and status colours came out; fix the markdown, not the `.docx`.
@@ -297,13 +299,13 @@ Write no files. Report in chat: the current version and what exists in it, count
 
   | Stage | Folder (inside `qa-findings/v<N>/`) | Files |
   |---|---|---|
-  | new version | `recommendations/` | `00_Carry_Over` |
-  | audit (Phase 1a) | `recommendations/` | `01_Project_Map` · `02_Access_Matrix` · `03_QA_Audit_Report` · `06_System_Gaps_Report` · `07_Destructive_Test_Report` |
-  | plan | `recommendations/` | `04_Improvement_Plan` (+ future pages in `02_Access_Matrix`) |
-  | optional client prepare | `client/` | `01_Client_QA_Report` · `05_Client_Approval_Checklist` |
+  | new version | `recommendations/` | `carry-over` |
+  | audit (Phase 1a) | `recommendations/` | `project-map` · `access-matrix` · `qa-audit-report` · `system-gaps-report` · `destructive-test-report` |
+  | plan | `recommendations/` | `improvement-plan` (+ future pages in `access-matrix`) |
+  | optional client prepare | `client/` | `client-qa-report` · `client-approval-checklist` |
 
   Documents 06 and 07 are written during the audit stage even though their numbers come after 04: the number identifies the document, the order of work is 00 → 01 → 02 → 03 → 06 → 07 → 04.
-- **Re-runs within a version:** before replacing an existing current document, preserve the old `.md` and `.docx` pair in an exclusively created UTC `archive/YYYYMMDDTHHMMSSZ-<unique-id>/` inside the same folder. Preserve older archives at their existing paths and verify the archived pair before replacing current documents. Client decisions in `client/decisions/` are never overwritten. Keep finding and plan numbers stable.
+- **Re-runs within a version:** publish changed Markdown with `qa_reports.py publish`; it preserves existing Markdown, Word, and PDF copies in the matching `old_files/vN_<name>` paths before replacing the current plain filename. Unchanged files are not archived. Keep old timestamp archives readable, never overwrite client decisions, and keep finding and plan IDs stable.
 - **Every document starts with the cover block**: project name, document name and number, date, reviewer (`REVIEWER_NAME` or "QA review"), QA version and what it supersedes, environment / commit reviewed, and status (Draft / For approval / Final).
 - Finish every run with a short chat message: what you wrote (file names), the top 3 things the user should look at, and what to do next. No long recap of the documents.
 
@@ -335,7 +337,7 @@ Write no files. Report in chat: the current version and what exists in it, count
 ## 12. If you get stuck
 
 - **No tests exist** → record the coverage gap and propose a minimal harness with the stack's standard tool as an `IDEA`-scope item in the plan. Create it only during separately authorized implementation.
-- **Cannot run the app** → do static review, mark runtime checks `NEEDS-MANUAL` with steps, and list in `01_Project_Map` exactly what is needed to run it (env vars, services, seed data).
+- **Cannot run the app** → do static review, mark runtime checks `NEEDS-MANUAL` with steps, and list in `project-map` exactly what is needed to run it (env vars, services, seed data).
 - **Staging is reachable but nothing runs locally** → point the browser at staging (`BROWSER_TARGET`), test accounts only, and do the browser checks from `11_BROWSER_ASSISTED_CHECKS.md` there; everything that would write real data stays `NEEDS-MANUAL`.
 - **No test accounts** → look for seeders / fixtures / factories; if you create local test users, say so and never do it against a non-local environment.
 - **Monorepo / several services** → review each service; one part per service in each document; shared findings once.
@@ -352,12 +354,12 @@ Write no files. Report in chat: the current version and what exists in it, count
 
 - [ ] The intake questions were asked (first run) or already answered; the answers are recorded.
 - [ ] Everything you created is inside `qa-findings/`, in the right version folder, markdown in `md/` and Word in `docs/`; `.gitignore` ignores `qa-findings/`.
-- [ ] Every output has the cover block with the QA version, the fixed number and name, and a `.docx` (unless `OUTPUT_FORMAT: md`).
+- [ ] Every output has the cover block with the QA version and a descriptive filename, plus a `.docx` unless `OUTPUT_FORMAT: md`. Final PDF export is a separate requested command.
 - [ ] Every finding has: where (page + address and/or file + line), role / account, method, steps, what happened, what should happen, why it matters (plain), note for the developer, severity, evidence reference.
 - [ ] Every judgement call is a row in `04_CONDITIONS.md`; every user override carries a justification (or "none given") and its risk note; nothing was silently dropped.
 - [ ] Gaps: each `G-nnn` has the assumption, the reality, the chain of consequence, a scenario to act out, the right model and the migration cost.
 - [ ] Destructive: the gate is documented in the report, the environment was restored, and what held is recorded as well as what broke.
-- [ ] New version: the progress source was asked for, `00_Carry_Over.md` exists, every previous item has a carry state, removals are in `removed/v<N>/REMOVED_ITEMS.md` with reasons, `VERSIONS.md` is updated.
+- [ ] New version: the progress source was asked for, `carry-over.md` exists, every previous item has a carry state, removals are in `removed/v<N>/REMOVED_ITEMS.md` with reasons, `VERSIONS.md` is updated.
 - [ ] No secrets, no `.env` values, no passwords anywhere.
 - [ ] Summary counts match the section tables; every ID in the plan exists in the audit, the gaps report, the destructive report or the ideas file.
 - [ ] Core QA created no `client/` files and started no implementation. Optional client documents, if requested, are under `client/`; returned decisions are preserved.

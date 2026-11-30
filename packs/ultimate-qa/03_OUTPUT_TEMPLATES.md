@@ -1,31 +1,31 @@
 # 03 – Output Templates
 
-Every QA review produces the numbered audit and plan documents inside `<project root>/qa-findings/v<N>/recommendations/`. Optional client documents are generated separately under `client/` only when `$ultimate-qa-client prepare` runs. Markdown sources go in `md/`, matching Word files in `docs/`. Write each document using these templates, then convert it with `tools/md_to_docx.py` (see `01_QA_AGENT_PROMPT.md` §10).
+Every QA review produces descriptively named audit and plan documents inside `<project root>/qa-findings/v<N>/recommendations/`. Optional client documents are generated separately under `client/` only when `$ultimate-qa-client prepare` runs. Markdown sources go in `md/`, Word copies in `docs/`, and final PDFs in `pdfs/`. Use `qa_reports.py publish` to replace a report and archive earlier revisions. Use `$ultimate-qa export-pdf` after the reviewed plan to render all current reports.
 
 **Phase 1 → `v<N>/recommendations/md/` and `docs/`**
 
 | # | File | Written in | One-line purpose |
 |---|---|---|---|
-| 00 | `00_Carry_Over.md` → `.docx` | v2 and later, before anything else | What the previous versions found, what has happened to each item since, and what this version starts from |
-| 01 | `01_Project_Map.md` → `.docx` | audit | How the app is built and how to run it – pages, roles, data, integrations, tests |
-| 02 | `02_Access_Matrix.md` → `.docx` | audit (future pages added in plan) | Every page and endpoint against every role: current access, intended access, and the pages the plan will create |
-| 03 | `03_QA_Audit_Report.md` → `.docx` | audit (statuses updated in implement) | Every checklist item with a status, and every problem written up as a finding |
-| 04 | `04_Improvement_Plan.md` → `.docx` | plan | Findings, gaps, destructive-test failures and the developer's ideas merged into one prioritised, phased backlog |
-| 06 | `06_System_Gaps_Report.md` → `.docx` | audit stage, when `GAP_HUNT` is on | The holes in the design – what the system has no way to represent, and what follows from that |
-| 07 | `07_Destructive_Test_Report.md` → `.docx` | audit stage, only when destructive testing is authorised | What happened when we deliberately tried to break it, and what the data looked like afterwards |
+| 00 | `carry-over.md` → `.docx` | v2 and later, before anything else | What the previous versions found, what has happened to each item since, and what this version starts from |
+| 01 | `project-map.md` → `.docx` | audit | How the app is built and how to run it – pages, roles, data, integrations, tests |
+| 02 | `access-matrix.md` → `.docx` | audit (future pages added in plan) | Every page and endpoint against every role: current access, intended access, and the pages the plan will create |
+| 03 | `qa-audit-report.md` → `.docx` | audit (statuses updated in implement) | Every checklist item with a status, and every problem written up as a finding |
+| 04 | `improvement-plan.md` → `.docx` | plan | Findings, gaps, destructive-test failures and the developer's ideas merged into one prioritised, phased backlog |
+| 06 | `system-gaps-report.md` → `.docx` | audit stage, when `GAP_HUNT` is on | The holes in the design – what the system has no way to represent, and what follows from that |
+| 07 | `destructive-test-report.md` → `.docx` | audit stage, only when destructive testing is authorised | What happened when we deliberately tried to break it, and what the data looked like afterwards |
 
-Documents 06 and 07 are written during the audit stage, before the plan, even though their numbers come after it: the numbers identify the document, not the order of work. The order of QA work is 00 → 01 → 02 → 03 → 06 → 07 → 04.
+The system gaps and destructive test reports are written during the audit stage, before the improvement plan. The numbers in this table describe reading order; they are not filename prefixes.
 
 **Optional client workflow → `v<N>/client/md/` and `docs/`** (created only by `$ultimate-qa-client prepare` or its later report command)
 
 | # | File | Written in mode | One-line purpose |
 |---|---|---|---|
-| 01 | `01_Client_QA_Report.md` → `.docx` | prepare | Plain-language summary of verified findings, evidence limits, and recommendations |
-| 05 | `05_Client_Approval_Checklist.md` → `.docx` | prepare | One row per plan item for the client to Accept / Reject / put On hold; client choices remain blank until returned |
-| 01 | `after_implementation/01_Client_Summary.md` → `.docx` | report, after implementation | What was checked, fixed, left undone, and why |
-| 02 | `after_implementation/02_Change_Log.md` → `.docx` | report, after implementation | Changes and exact manual re-test steps |
+| 01 | `client-qa-report.md` → `.docx` | prepare | Plain-language summary of verified findings, evidence limits, and recommendations |
+| 05 | `client-approval-checklist.md` → `.docx` | prepare | One row per plan item for the client to Accept / Reject / put On hold; client choices remain blank until returned |
+| 01 | `after_implementation/client-summary.md` → `.docx` | report, after implementation | What was checked, fixed, left undone, and why |
+| 02 | `after_implementation/change-log.md` → `.docx` | report, after implementation | Changes and exact manual re-test steps |
 
-Client returns go in `client/decisions/`; client questions go in `client/questions/`. Neither folder is created by core QA. Keep `evidence/` and `archive/` under `recommendations/`, `qa-findings/VERSIONS.md` (§Q), and, whenever something is dropped, `qa-findings/removed/v<N>/REMOVED_ITEMS.md` (§R).
+Client returns go in `client/decisions/`; client questions go in `client/questions/`. Neither folder is created by core QA. Earlier report editions go in each format folder's `old_files/` as `v1_<name>`, `v2_<name>`, and so on; existing timestamp archives remain readable. Keep `evidence/` under `recommendations/`, `qa-findings/VERSIONS.md` (§Q), and, whenever something is dropped, `qa-findings/removed/v<N>/REMOVED_ITEMS.md` (§R).
 
 ---
 
@@ -64,7 +64,7 @@ The reader is first a business owner or project manager, second a developer. Wri
 ### A3. Numbering and references
 
 - Findings: `F-001`, `F-002` … in the order they appear in the audit report. Numbers are permanent for the project – on a re-run, a finding that still exists keeps its number; a fixed one keeps its number and changes status; new findings continue the sequence.
-- Design gaps: `G-001` (Section 15, written up in `06_System_Gaps_Report`). Destructive-test failures: `D-001` (Section 16, written up in `07_Destructive_Test_Report`). Same rule – permanent for the project, never reused.
+- Design gaps: `G-001` (Section 15, written up in `system-gaps-report`). Destructive-test failures: `D-001` (Section 16, written up in `destructive-test-report`). Same rule – permanent for the project, never reused.
 - Decisions: `CON-001` in `requirements/04_CONDITIONS.md`. Cite the condition wherever a finding, a plan item or a built change depends on it.
 - Checklist items: `QA 8.4`. Recommendations: `R-8.1`. Developer ideas: `IDEA-002`.
 - Across versions: numbers never change and are never reused. A finding closed in v1 and broken again in v3 is still the same number, with its history under it.
@@ -109,7 +109,7 @@ The front matter renders as the cover. Then the body begins with the document ti
 
 ---
 
-## D. Template – `01_Project_Map.md`
+## D. Template – `project-map.md`
 
 ```markdown
 ---
@@ -195,7 +195,7 @@ Anything unusual, risky or surprising, one bullet each, with a pointer. These us
 
 ---
 
-## E. Template – `02_Access_Matrix.md`
+## E. Template – `access-matrix.md`
 
 Written in **audit** mode from the pages and roles found in 01 – Project Map; **plan** mode adds the future pages. On a re-run it is rebuilt from the code, so it doubles as the living permission matrix (checklist QA 8.1).
 
@@ -237,7 +237,7 @@ Two or three lines: how access is enforced today (middleware / policies / nothin
 
 ---
 
-## F. Template – `03_QA_Audit_Report.md`
+## F. Template – `qa-audit-report.md`
 
 ```markdown
 ---
@@ -371,7 +371,7 @@ Everything marked NEEDS-MANUAL, grouped by what is needed (a phone, a real inbox
 
 ---
 
-## G. Template – `04_Improvement_Plan.md`
+## G. Template – `improvement-plan.md`
 
 ```markdown
 ---
@@ -461,7 +461,7 @@ Closing line:
 
 ---
 
-## G2. Template – `client/01_Client_QA_Report.md`
+## G2. Template – `client/client-qa-report.md`
 
 Written only by `$ultimate-qa-client prepare`, using the completed QA audit and improvement plan. Include the QA version, review environment and date, checks run, evidence limits, top verified findings with stable IDs, business impact, priority, and a plain-language summary of proposed fixes. Clearly label every proposal as pending. Never describe a proposed fix as implemented. The client reads this before the approval checklist. Use the same cover block and evidence rules as the other templates.
 
@@ -497,7 +497,7 @@ Proposed changes have not been implemented. Record item decisions in 05 – Clie
 
 ---
 
-## H. Template – `client/05_Client_Approval_Checklist.md`
+## H. Template – `client/client-approval-checklist.md`
 
 Written only by `$ultimate-qa-client prepare` into `client/md/`. The agent fills the left-hand columns from the existing improvement plan and leaves the three client columns empty. The client fills in Decision, Reason and Client recommendation. Returned decisions are stored in `client/decisions/` and preserved verbatim on re-runs. Approval of a proposed item is recorded separately from authorization to implement it.
 
@@ -582,7 +582,7 @@ reviewed: Questions arising from the review and the improvement plan
 
 ---
 
-## J. Template – `client/after_implementation/01_Client_Summary.md`
+## J. Template – `client/after_implementation/client-summary.md`
 
 Written only by `$ultimate-qa-client report` after separately authorized implementation, into `client/after_implementation/`. Plain language only. No file paths, no code, no jargon without an explanation.
 
@@ -660,7 +660,7 @@ Numbered, each with options and our recommendation, in plain words.
 
 ---
 
-## K. Template – `client/after_implementation/02_Change_Log.md`
+## K. Template – `client/after_implementation/change-log.md`
 
 ```markdown
 ---
@@ -736,15 +736,15 @@ Generated by the QA template. This folder is ignored by git. Markdown sources ar
 
 | # | File (in `docs/`) | What it is | Who should read it |
 |---|---|---|---|
-| 00 | `00_Carry_Over.docx` | v2 and later: what earlier versions found, what has happened since, what this version starts from | Everyone |
-| 01 | `01_Project_Map.docx` | How the app is built and how to run it: pages, roles, data, integrations, tests | Developers, project manager |
-| 02 | `02_Access_Matrix.docx` | Every page and endpoint against every role: current access, intended access, future pages | Everyone – it is the permission picture of the app |
-| 03 | `03_QA_Audit_Report.docx` | Every checklist item with a status, plus each problem written up as a finding (where, who, steps, what happened, why it matters, note for the developer) | Everyone – Part 1 for the client, Part 2 for developers |
-| 04 | `04_Improvement_Plan.docx` | Findings, gaps, destructive-test failures and the developer's ideas merged into one prioritised, phased backlog | Developers, project manager |
-| 06 | `06_System_Gaps_Report.docx` | The holes in the design: what the system has no way to represent, and what follows from that | Client (first two paragraphs of each gap), developers |
-| 07 | `07_Destructive_Test_Report.docx` | What happened when we deliberately tried to break it, on a test environment, with permission | Developers, project manager |
+| 00 | `carry-over.docx` | v2 and later: what earlier versions found, what has happened since, what this version starts from | Everyone |
+| 01 | `project-map.docx` | How the app is built and how to run it: pages, roles, data, integrations, tests | Developers, project manager |
+| 02 | `access-matrix.docx` | Every page and endpoint against every role: current access, intended access, future pages | Everyone – it is the permission picture of the app |
+| 03 | `qa-audit-report.docx` | Every checklist item with a status, plus each problem written up as a finding (where, who, steps, what happened, why it matters, note for the developer) | Everyone – Part 1 for the client, Part 2 for developers |
+| 04 | `improvement-plan.docx` | Findings, gaps, destructive-test failures and the developer's ideas merged into one prioritised, phased backlog | Developers, project manager |
+| 06 | `system-gaps-report.docx` | The holes in the design: what the system has no way to represent, and what follows from that | Client (first two paragraphs of each gap), developers |
+| 07 | `destructive-test-report.docx` | What happened when we deliberately tried to break it, on a test environment, with permission | Developers, project manager |
 | – | `evidence/` | Command outputs, screenshots and logs referred to by the findings | Developers |
-| – | `archive/YYYYMMDDTHHMMSSZ-<unique-id>/` | Previous drafts within this version, kept automatically on every re-run | – |
+| – | `md/old_files/vN_<name>.md`, with matching `docs/` and `pdfs/` copies when present | Previous changed editions within this review version | – |
 
 **Reading order for QA:** 01, 02, 03, 06, 07, 04. The optional client package has its own reading order.
 ```
@@ -760,17 +760,17 @@ Generated only by `$ultimate-qa-client prepare` from the completed QA recommenda
 
 | # | File | What it is | Who should read it |
 |---|---|---|---|
-| 01 | `01_Client_QA_Report.docx` | Plain-language QA findings and recommendations | Client / business owner |
-| 05 | `05_Client_Approval_Checklist.docx` | Decisions on proposed items | Client / business owner |
+| 01 | `client-qa-report.docx` | Plain-language QA findings and recommendations | Client / business owner |
+| 05 | `client-approval-checklist.docx` | Decisions on proposed items | Client / business owner |
 | – | `after_implementation/` | Summary and change log, created only after separately authorized work | Tester, client |
-| – | `archive/YYYYMMDDTHHMMSSZ-<unique-id>/` | Previous drafts within this version, kept automatically on every re-run | – |
+| – | `md/old_files/vN_<name>.md`, with matching `docs/` and `pdfs/` copies when present | Previous changed editions within this review version | – |
 
 **Reading order:** 01, then 05. Markdown sources are in `md/`, Word documents in `docs/`.
 ```
 
 ---
 
-## N. Template – `06_System_Gaps_Report.md`
+## N. Template – `system-gaps-report.md`
 
 Written in the audit stage, after the checklist pass, whenever `GAP_HUNT` is on. Method and the worked example: `07_SYSTEM_GAPS_GUIDE.md`. Findings are `G-nnn`.
 
@@ -842,7 +842,7 @@ Gaps we suspect but could not confirm from here, with the exact question to ask 
 
 ---
 
-## O. Template – `07_Destructive_Test_Report.md`
+## O. Template – `destructive-test-report.md`
 
 Written only when the gate in `08_DESTRUCTIVE_TESTING.md` is satisfied. Findings are `D-nnn`. If the gate is not satisfied, do not write this document – record in the audit report that Section 16 was not run and why.
 
@@ -932,7 +932,7 @@ What was created or changed during testing, and confirmation that it is gone.
 
 ---
 
-## P. Template – `v<N>/00_Carry_Over.md` (second and later versions only)
+## P. Template – `v<N>/carry-over.md` (second and later versions only)
 
 The first document written when a new QA version opens, before any new checking. Rules: `09_VERSIONING_GUIDE.md`.
 

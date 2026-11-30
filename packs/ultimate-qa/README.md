@@ -14,6 +14,7 @@ Use the [command guide](../../docs/SKILL_COMMANDS.md#ultimate-qa-requests) for c
 - A coding agent that supports the installed skills (Codex or Claude for the built-in targets). Start a new agent session in the **application repository** after installation.
 - The application's own local test setup and test accounts for checks that require them. Docker and Compose are checked during initialization; if they are unavailable, runtime checks that depend on them are reported as blocked. Use disposable data for destructive checks.
 - **Optional:** `python-docx` to generate Word reports: `python -m pip install python-docx`. Markdown reports are the source files.
+- **For PDF export:** LibreOffice (`soffice`) and Poppler (`pdfinfo`, `pdftoppm`) must be available on PATH, in addition to `python-docx`. `$ultimate-qa export-pdf` renders current final reports and page previews; the agent inspects every page before delivery.
 
 Keep a complete matching kit available for core/client execution. External installs use `ULTIMATE_QA_KIT`; the Python installer writes a kit pointer. Update the path or recorded copies if the retained kit moves.
 
@@ -111,10 +112,13 @@ You can name a scope in chat, such as `$ultimate-qa audit API and accessibility`
 | Command | What it does |
 |---|---|
 | `$ultimate-qa run` | Initialize when needed, audit, and plan in the current application repository. Resume incomplete stages on rerun. |
+| `$ultimate-qa run --step` | Recommended: finish one eligible unit, save progress, and give the next prompt. Combine with `--client` when wanted. |
 | `$ultimate-qa run --client` | Run the same workflow, then prepare client documents. Requires `ultimate-qa-client`. |
 | `$ultimate-qa initialize` | Intake, environment preflight, ignored output folder, and first QA state. Use when running stages separately. |
 | `$ultimate-qa audit [scope]` | Check the application and write audit, gaps, and evidence for the stated scope. |
+| `$ultimate-qa verify` | Review the entire evidence ledger and advance only when coverage passes. |
 | `$ultimate-qa plan` | Write the improvement plan from findings and existing plans; stop before implementation. |
+| `$ultimate-qa export-pdf` | After a reviewed plan, render current Markdown reports to Word and PDF, including available client reports; inspect every PDF page. Requires `python-docx`, LibreOffice, and Poppler. |
 | `$ultimate-qa status` | Read current findings, stage, and next action without changing files. |
 | `$ultimate-qa next-version` | Reconcile earlier findings with current evidence, carry unresolved items forward, and start the next review version. Supply progress sources when asked. |
 | `$ultimate-qa-client intake` | Record a returned client intake form and ask about missing details. Requires the optional client skill. |
@@ -138,10 +142,12 @@ The agent writes into the **application** repository, not this kit:
     recommendations/
       md/                          # source audit, gaps, and plan
       docs/                        # matching Word files, when generated
+      pdfs/                        # matching PDFs after export-pdf
       evidence/                    # commands, outputs, screenshots, etc.
     client/                        # only for the optional client workflow
       md/
       docs/
+      pdfs/                        # when client reports are exported
       decisions/
 ```
 
@@ -160,7 +166,7 @@ python tools/qa_preflight.py --project "<app-root>"
 # Inspect version and finding counts after initialization.
 python skills/ultimate-qa/scripts/qa_state.py status --project "<app-root>"
 
-# Generate Word copies from numbered Markdown reports (requires python-docx).
+# Generate Word copies from current Markdown reports (requires python-docx).
 python tools/md_to_docx.py --all "<app-root>/qa-findings/v1/recommendations/md" --outdir "<app-root>/qa-findings/v1/recommendations/docs"
 ```
 

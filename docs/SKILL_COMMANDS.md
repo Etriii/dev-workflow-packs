@@ -89,7 +89,10 @@ The named objective supplies implementation scope; inspection does not justify a
 
 ```text
 $ultimate-qa run
+$ultimate-qa run --step
 $ultimate-qa run --client
+$ultimate-qa verify
+$ultimate-qa export-pdf
 ```
 
 Choose one line. The first initializes/resumes, audits and plans. The second additionally requests client preparation when its dependencies exist. Both stop before implementing or sending recommendations; `--client` does not approve proposed work. Intake can require answers. Use the original invocation again after supplying a missing prerequisite.
@@ -167,7 +170,7 @@ Core/client workflows need the complete durable QA kit and valid kit location. S
 
 | Skill and detailed guide | Copyable agent-chat example | Expected result and boundary |
 |---|---|---|
-| [ultimate-qa](../packs/ultimate-qa/skills/ultimate-qa/README.md) | `$ultimate-qa run` | Use run explicitly for initialization/resume, audit and improvement plan. It never automatically implements that plan. |
+| [ultimate-qa](../packs/ultimate-qa/skills/ultimate-qa/README.md) | `$ultimate-qa run` or recommended `$ultimate-qa run --step` | Full and bounded reviews share evidence gates and saved progress. `$ultimate-qa verify` reviews coverage; `$ultimate-qa export-pdf` renders current final Markdown reports after planning. None implements the improvement plan or sends files. |
 | [ultimate-qa-accessibility](../packs/ultimate-qa/skills/ultimate-qa-accessibility/README.md) | `$ultimate-qa-accessibility Audit the request form and approval dialog for keyboard access, focus recovery and announced errors.` | Expect page/role/state findings with affected elements, rule or criterion where known, and automated/keyboard/screen-reader coverage separated. Retesting checks the same state; it does not automatically fix application defects. |
 | [ultimate-qa-api](../packs/ultimate-qa/skills/ultimate-qa-api/README.md) | `$ultimate-qa-api Review the cancellation API with authorized test accounts and disposable data. Verify denied requests and duplicate submission effects.` | Expect contract, authorization, retry and persistence results with redacted request/response and database evidence. Schema drift and coverage gaps remain distinct from reproduced defects. Fixes or new regressions in application code require implementation authorization. |
 | [ultimate-qa-architecture](../packs/ultimate-qa/skills/ultimate-qa-architecture/README.md) | `$ultimate-qa-architecture Trace the request approval journey from UI through persistence. Distinguish confirmed defects from maintainability risks.` | Expect source-linked journey findings, evidence-supported dimension scores, and a risk/dependency-ordered repair recommendation. Unassessed dimensions remain blank; the review does not refactor the application. |

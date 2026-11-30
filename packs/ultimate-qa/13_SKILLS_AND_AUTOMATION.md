@@ -64,9 +64,12 @@ Invoke these in Codex chat; they are skill instructions, not shell commands. In 
 ```text
 $ultimate-qa run
 $ultimate-qa run --client
+$ultimate-qa run --step
 $ultimate-qa initialize
 $ultimate-qa audit
+$ultimate-qa verify
 $ultimate-qa plan
+$ultimate-qa export-pdf
 $ultimate-qa status
 $ultimate-qa next-version
 $ultimate-qa-client intake
@@ -75,7 +78,7 @@ $ultimate-qa-client report
 $ultimate-qa-client decisions
 ```
 
-`run` initializes the current application if needed, audits it, and writes the QA plan without requiring another command between stages. On rerun it checks state, report contents, evidence, and source changes before reusing completed stages; it finishes drafts and stale checks in the current version. `--client` then invokes the installed client skill's `prepare` workflow; without that flag no client documents are generated. It can pause for first-run intake answers or an initialization or permission blocker, while missing runtime tools block only dependent checks. Resume with the original invocation, retaining `--client` when needed. A completed current review is reported without opening a new version. Neither form starts implementation or grants destructive-testing permission. The standalone commands remain available for staged reviews.
+`run` initializes the current application if needed, audits it, verifies evidence, and writes the QA plan. It checkpoints after each unit; `run --step` is the recommended bounded alternative and stops with a next prompt after one unit. On rerun both forms check state, report contents, evidence, and source changes before reusing completed stages. `--client` invokes the installed client skill's `prepare` workflow after planning. A host limit or required unanswered question leaves the review incomplete with an exact continuation prompt. A completed current review is reported without opening a new version. `$ultimate-qa export-pdf` renders all current final Markdown reports to PDF and Word after the reviewed plan; it does not send files. Neither form starts implementation or grants destructive-testing permission.
 
 On `initialize`, the agent confirms the Git root of the application opened in its session, asks whether requirements and an existing plan exist, and runs `python <kit>/tools/qa_preflight.py --project <app>`. If it is in the kit or an ambiguous parent folder, it asks for the target application before writing. It checks Docker, daemon, Compose, and Compose configuration before service and database health checks. It creates `<app>/qa-findings/`, appends `qa-findings/` to the app's `.gitignore` only when needed, and verifies Git ignores that directory. If Git already tracks it, initialization stops with a specific repair instruction. This avoids silently exposing review output. Runtime checks should use the project's existing containers and a disposable database. A missing Docker setup is an environment blocker, not an app defect.
 

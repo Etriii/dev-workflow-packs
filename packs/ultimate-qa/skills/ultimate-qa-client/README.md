@@ -147,7 +147,7 @@ These are agent-chat requests in the same verified application and QA version:
 | `$ultimate-qa-client report` | After separately authorized implementation, summarize actual changes and evidence for the client. Proposed work is not reported as completed. |
 | `$ultimate-qa-client next-version` | Carry unresolved decisions and accepted unfinished work with their original IDs; preserve closed history. |
 
-Provide the actual returned form or decision source when it is not already clear. Client artifacts live under `qa-findings/v<N>/client/`; implementation summaries use its `after_implementation/` subtree. Reruns archive generated files and preserve returned decisions. Missing audit/plan, client skill dependencies, or rendering capability remain explicit blockers. Supplying decisions does not itself change QA finding status without implementation evidence.
+Provide the actual returned form or decision source when it is not already clear. Client artifacts live under `qa-findings/v<N>/client/md/` and `docs/`; `$ultimate-qa export-pdf` adds `pdfs/` after the reviewed plan and renders available technical reports too. Implementation summaries use `after_implementation/`. Changed reruns preserve previous report editions in each format's `old_files/`; returned decisions remain intact. Missing audit/plan, client skill dependencies, or rendering capability remain explicit blockers. Supplying decisions does not itself change QA finding status without implementation evidence.
 
 Use `prepare` explicitly; there is no documented bare-invocation default or generic `--auto` mode. For the complete review and preparation workflow use `$ultimate-qa run --client`. None of these operations automatically implements recommendations or sends documents.
 
