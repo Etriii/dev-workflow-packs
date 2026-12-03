@@ -21,7 +21,7 @@ Every invoked isolated task must:
 3. Verify exact ignored-package access; .implementation-plans does not follow Git branches. Read the canonical package through its absolute path or copy only the needed files and verify hashes before writing source. Explicitly run source commands in the worker worktree.
 4. Isolate mutable resources and complete owned implementation/tests plus directly related corrections. Resolve routine reversible choices; a newly discovered ownership or shared-contract conflict stops only dependent work and requires a recorded resolution before crossing that boundary.
 5. Store actual commands, source/commit identity, results and material remaining gates under phase-NN/outputs/ for Balanced, or evidence/<phase-id>/ for legacy packages. Meaningful worker decisions go in the owned output DECISIONS.md; one integration owner folds results into shared STATUS/DECISIONS (legacy PROGRESS/HANDOFF). Workers never race to rewrite shared files. Transfer and verify evidence before cleanup.
-6. Respect saved commit policy: off leaves owned changes with a detailed draft and integration pending; scoped permits and auto requires verified owned local commits. Failed required checks, missing prerequisites and no owned changes prevent a commit. Stop after this selected task with a recommended next move and copyable prompt; do not merge or launch another worker automatically.
+6. Respect saved commit policy: off leaves owned changes with a detailed draft and integration pending; scoped permits and auto requires verified owned local commits. Failed required checks, missing prerequisites and no owned changes prevent a commit. Stop after this selected task with the [Suggested next prompt](execution.md#suggested-next-prompt) section. Do not merge or launch another worker automatically.
 
 Coupled multi-repository tasks stay sequential unless split coherently. Different repositories require separate integration operations.
 
@@ -52,7 +52,7 @@ Only after combined proof passes:
 - Remove only those exact owned worktrees and use git branch -d, never force deletion.
 - Verify Git registration and directory existence, especially on Windows. Before any recursive filesystem removal, resolve and check the absolute target against the recorded owned path.
 
-Uncertain ownership, valuable unpreserved artifacts or a dirty worktree leave cleanup pending. Do not remove pre-existing worktrees. Cleanup failure is reported independently from successful integration. Update canonical current source/target identities, checks, decisions, cleanup outcome and recommended next request. Stop at the named operation.
+Uncertain ownership, valuable unpreserved artifacts or a dirty worktree leave cleanup pending. Do not remove pre-existing worktrees. Cleanup failure is reported independently from successful integration. Update canonical current source/target identities, checks, decisions and cleanup outcome. Stop at the named operation with the [Suggested next prompt](execution.md#suggested-next-prompt) section.
 
 ## Metadata
 
