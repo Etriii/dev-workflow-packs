@@ -48,6 +48,8 @@ A separately invoked task authorizes only its scope. Generated prompts follow sa
 
 Use [the completion contract](references/execution.md) when authoring execution prompts: routine decisions are recorded with change/undo requests, in-scope failures are resolved, and independent work can continue. End each planning or execution handoff with [Suggested next prompt](references/execution.md#suggested-next-prompt). Generated task, recovery and integration prompts must direct the agent to put this section in its final reply, including partial and blocked outcomes. Link shared policies once. Detailed uses PROGRESS/HANDOFF/COMMIT_MESSAGES; Balanced uses STATUS and task-prompt commit drafts; Light uses sections in PLAN.
 
+When planned browser verification includes a useful visual comparison, link the [screenshot comparison instructions](references/execution.md#screenshot-comparisons) from the task prompt so execution can preserve a baseline before edits.
+
 A later explicit commit-only request rereads the exact active revision's matching draft, compares actual owned diffs and recorded checks, adapts and verifies only that local commit. It does not authorize product edits, unrelated files, push or another task. Do not rerun checks or create a package revision solely for committing unless a repository rule/hook requires it; refresh the recorded commit outcome/current status.
 
 Integration requires explicit invocation of the named merge request. It covers named verified commits, combined checks and eligible owned cleanup only. Planning and displaying a prompt authorize no Git mutation. Never automatically continue to another task, push or production change.

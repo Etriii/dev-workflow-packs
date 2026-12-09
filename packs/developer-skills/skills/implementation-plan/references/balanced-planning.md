@@ -28,7 +28,7 @@ Root files own shared facts. Each phase folder owns its prompt and outputs; ther
 | STATUS.md | Sole current task state, evidence pointers, source/branch/commit identity, actual blockers and immediate next action. Replace obsolete current statements; outputs own long history. |
 | DECISIONS.md | Meaningful questions, alternatives and chosen answers, tagged by task; proposed/applied/changed/reverted state, proof and the two recovery prompts described in the completion contract. Initially state that no execution decisions exist. |
 | phase-NN/PROMPT.md | Only that Pxx's objective, owned components, dependencies, exact reading set, changes, acceptance, actual check commands, completion conditions and detailed feature-specific commit drafts. Use phase-01 for P01, phase-02 for P02, including IDs above 99 without truncation. |
-| phase-NN/outputs/ | Actual logs, screenshots, test artifacts and optional result summary. Do not create empty logs, copy all source, or regenerate evidence already valid for the relevant source. |
+| phase-NN/outputs/ | Actual logs, screenshots, test artifacts and optional result summary. Save [screenshot comparisons](execution.md#screenshot-comparisons) in `comparison/` here when applicable. Do not create empty logs, copy all source, or regenerate evidence already valid for the relevant source. |
 
 ## Current state and minimal reading
 

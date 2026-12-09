@@ -8,6 +8,14 @@ Inspect live source/Git, dependencies, environment, contracts and prerequisite e
 
 Do not demand a full suite solely to begin a focused task. Saved full-suite policy and repository-required pre-edit gates still apply. If a verifier cannot run, record the unverified baseline and its impact, try an existing equivalent, and continue independent authorized work where that missing baseline is not a prerequisite. Do not represent weaker checks as equivalent or attribute failures to inheritance without evidence.
 
+### Screenshot comparisons
+
+When browser verification is already planned and a visual change benefits from a comparison, have the execution prompt name the screen and state to capture. Reuse a valid pre-change screenshot or save one before edits. Save the post-change capture during verification. Match the route, role, data/state and viewport, and record those conditions and source revisions in the task's existing evidence record.
+
+Save both PNGs under the task's `outputs/comparison/` in Balanced. In Detailed or Light, use `comparison/` under the task's existing evidence directory, defaulting to `evidence/<task-id>/comparison/` relative to the package when no evidence directory is assigned. Use a shared descriptive name with `-old.png` and `-new.png` suffixes, such as `orders-desktop-old.png` and `orders-desktop-new.png`. Include the role, state or viewport in the name when needed to distinguish pairs. Create the folder only when saving a capture. If the baseline is unavailable, save the new capture when useful and record the gap in the evidence record.
+
+Link saved images in the evidence record and completion handoff. Keep captures local to the package and use permitted test data. Prefer file links in chat and load image content into the model only when visual inspection is needed. Keep the task's existing acceptance checks.
+
 ## Classify and own failures
 
 Group symptoms/tests by root cause and record the supporting evidence, affected checks/contracts/tasks and confidence. Use these categories:
