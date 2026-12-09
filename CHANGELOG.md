@@ -2,6 +2,8 @@
 
 ## Unreleased collection 0.1.0
 
+- Start brief and detailed change reports with numbered request items, categories and verification status. Reuse those numbers in the walkthrough and in detailed check results and source tables.
+
 - Add independent skill release metadata, immutable per-skill Git resolution, explicit version installs, pin/unpin and installed rollback through the recorded transaction lifecycle. Add project/global status and a native checkbox update picker with original-source, local-edit, legacy-ownership and QA support-snapshot protections. CLI 0.2.0 remains separate from collection and skill versions; no release tags or publication are implied. Document higher corrective releases that restore behavior without rewriting published history.
 
 - Make bare change-report requests prefer the overall current conversation's evidenced implementation, retain scope across repeated reports and handoffs, and fall back to combined uncommitted work in fresh conversations without adopting unrelated stored baselines.
