@@ -9,7 +9,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import MagicMock, patch
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "packs/developer-skills/skills/request-review/scripts/review_state.py"
@@ -254,6 +256,52 @@ class ReviewStateTests(unittest.TestCase):
         state["requests"][2]["source_ids"].append("S5")
         with self.assertRaisesRegex(review_state.ReviewError, "original request mapping"):
             review_state.validate_state(state)
+
+    def test_complete_display_check_requires_inventory_and_wording_in_each_row(self):
+        with self.assertRaisesRegex(review_state.ReviewError, "no checklist rows"):
+            review_state.audit_checklist(self.state)
+
+        state = self.checklist()
+        body = handoff(state).replace("# Reviewed requirements", "# Checklist review")
+        ledger = self.root / "review-state.json"
+        draft = self.root / "displayed.md"
+        ledger.write_text(json.dumps(state), encoding="utf-8")
+        draft.write_text(body, encoding="utf-8")
+        command = (sys.executable, "-B", str(SCRIPT), "validate", str(ledger), "--checklist-review", str(draft))
+        good = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(good.returncode, 0, good.stderr)
+        self.assertEqual(json.loads(good.stdout)["checklist_coverage"]["source_rows"], 3)
+
+        wording = state["sources"][1]["items"][0]["original"]
+        draft.write_text(body.replace(wording, "Paraphrase of this check", 1), encoding="utf-8")
+        bad = subprocess.run(command, capture_output=True, text=True)
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("missing its original wording: S3", bad.stderr)
+
+    def test_pdf_audit_detects_checkbox_omitted_from_both_inventory_and_tally(self):
+        state = self.checklist()
+        wording = state["sources"][1]["items"][0]["original"]
+        document = MagicMock(is_pdf=True)
+        document.__enter__.return_value = document
+        document.__len__.return_value = 3
+        document.__iter__.return_value = [SimpleNamespace(get_text=lambda *, sort: f"☐ {wording}\n"),
+                                         SimpleNamespace(get_text=lambda *, sort: f"☑ {wording}\n"),
+                                         SimpleNamespace(get_text=lambda *, sort: "")]
+        with patch.dict(sys.modules, {"pymupdf": SimpleNamespace(open=lambda path: document, FileDataError=RuntimeError)}):
+            source = self.root / "requirements.pdf"
+            self.assertEqual(review_state.audit_checklist(state, source)["pdf_text_checkboxes_verified"], 2)
+            state["sources"][1]["pages"].pop()
+            review_state.validate_state(state)
+            with self.assertRaisesRegex(review_state.ReviewError, "PDF has 3 physical pages"):
+                review_state.audit_checklist(state, source)
+            document.__len__.return_value = 2
+            document.__iter__.return_value = document.__iter__.return_value[:2]
+            state["sources"][1]["items"].pop()
+            state["sources"][1]["pages"][1]["checklist_counts"] = {"field": 1}
+            state["requests"][0]["source_ids"].remove("S5")
+            review_state.validate_state(state)
+            with self.assertRaisesRegex(review_state.ReviewError, "page 2, text checkbox 1 is missing"):
+                review_state.audit_checklist(state, source)
 
     def test_delegated_decision_requires_user_instruction_and_does_not_resolve_facts(self):
         decision = self.state["decisions"][1]

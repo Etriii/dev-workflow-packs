@@ -2,6 +2,8 @@
 
 ## Unreleased collection 0.1.0
 
+- Check complete request-review checklists against their source inventory before displaying them, cross-check PDF text checkbox coverage, and identify compact or partial views in export confirmations.
+
 - Export the exact displayed request review as Markdown with `--file`, including reviews shown in multiple replies. Suggest the export and an optional plan review after the report.
 
 - Keep short request reviews compact and let a saved review opt into automatic checkpoints after material changes.

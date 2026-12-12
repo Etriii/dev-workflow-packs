@@ -260,6 +260,7 @@ def validate_state(state: dict, check_files: bool = False) -> dict:
 
 
 CHECKLIST_KINDS = {"checkbox", "list_item", "table_row", "field", "criterion"}
+PDF_CHECKBOX = re.compile(r"^[ \t]*[☐☑☒][ \t]*([^\s\r\n][^\r\n]*)", re.MULTILINE)
 
 
 def validate_checklists(state: dict) -> None:
@@ -314,6 +315,88 @@ def validate_checklists(state: dict) -> None:
             require(counts == actual[page], f"Checklist tally mismatch for {source['id']}, page {page}: expected {dict(counts)}, found {dict(actual[page])}")
 
 
+def audit_checklist(state: dict, pdf_path: Path | None = None) -> dict:
+    """Report what the validated inventory covers, with an optional independent PDF check."""
+    counts = Counter(item["checklist"]["kind"] for source in state["sources"] for item in source["items"] if "checklist" in item)
+    require(counts, "The review has no checklist rows to verify; inventory the original source first")
+    pdfs = [source for source in state["sources"] if source["kind"] == "pdf" and
+            any("checklist_counts" in page for page in source["pages"])]
+    for source in pdfs:
+        require(sorted(page["number"] for page in source["pages"]) == list(range(1, len(source["pages"]) + 1)),
+                f"Checklist PDF page inventory has a gap: {source['id']}")
+    result = {"source_rows": sum(counts.values()), "rows_by_kind": dict(counts),
+              "pdf_pages_inventoried": sum(len(source["pages"]) for source in pdfs),
+              "limited_pdf_pages": [{"source": source["id"], "page": page["number"], "status": page["status"]}
+                                    for source in pdfs for page in source["pages"] if page["status"] != "readable"]}
+    if pdf_path is not None:
+        require(len(pdfs) == 1, "The PDF cross-check needs one identified checklist PDF in the ledger")
+        result["pdf_text_checkboxes_verified"] = verify_pdf_checkboxes(pdfs[0], pdf_path)
+    return result
+
+
+def verify_pdf_checkboxes(source: dict, pdf_path: Path) -> int:
+    try:
+        import pymupdf
+    except ImportError as error:
+        raise ReviewError("PyMuPDF is unavailable; independently compare the rendered source and report the method used") from error
+
+    by_page = defaultdict(list)
+    for item in source["items"]:
+        if item.get("checklist", {}).get("kind") == "checkbox":
+            by_page[item["page"]].append(" ".join(item["original"].split()))
+    verified = 0
+    try:
+        with pymupdf.open(pdf_path) as pdf:
+            require(pdf.is_pdf, f"The source must be a PDF: {pdf_path}")
+            require(len(pdf) == len(source["pages"]), f"PDF has {len(pdf)} physical pages but the ledger inventories {len(source['pages'])}")
+            for number, page in enumerate(pdf, 1):
+                text = page.get_text(sort=True)
+                markers = list(PDF_CHECKBOX.finditer(text))
+                recorded = iter(by_page[number])
+                for index, mark in enumerate(markers):
+                    end = markers[index + 1].start() if index + 1 < len(markers) else len(text)
+                    first_line = " ".join(mark[1].split()) + " "
+                    visible = " ".join(text[mark.start(1):end].split()) + " "
+                    # Rendered inspection may find additional boxes without text-layer glyphs.
+                    present = any(f"{value} ".startswith(first_line) and visible.startswith(f"{value} ") for value in recorded)
+                    require(present, f"PDF page {number}, text checkbox {index + 1} is missing, changed or out of order: {first_line.strip()}")
+                verified += len(markers)
+    except pymupdf.FileDataError as error:
+        raise ReviewError(f"The source PDF could not be read: {pdf_path}") from error
+    return verified
+
+
+def validate_checklist_rows(state: dict, body: str) -> None:
+    items = [item for source in state["sources"] for item in source["items"] if "checklist" in item]
+    if not items:
+        return
+    check_ids = [item["id"] for item in items]
+    check_set = set(check_ids)
+    rows = [(match[1], match[0]) for match in re.finditer(r"^[ \t]*\| *`([^`\r\n]+)` *\|[^\r\n]*$", body, re.MULTILINE) if match[1] in check_set]
+    require([item_id for item_id, _ in rows] == check_ids, "Checklist rows must appear once in source order")
+    mapped = defaultdict(set)
+    for request in state["requests"]:
+        for item_id in request["source_ids"]:
+            mapped[item_id].add(request["id"])
+    for item, (_, row) in zip(items, rows):
+        item_id = item["id"]
+        normalized = " ".join(row.replace(r"\|", "|").replace("<br>", " ").split())
+        require(" ".join(item["original"].split()) in normalized, f"Checklist row missing its original wording: {item_id}")
+        require(item["checklist"]["locator"] in row, f"Checklist row missing its locator: {item_id}")
+        if "page" in item:
+            require(re.search(rf"\bpage {item['page']}\b", row, re.IGNORECASE), f"Checklist row missing its page: {item_id}")
+        repeat_of = item["checklist"].get("repeat_of")
+        if repeat_of:
+            require(f"`{repeat_of}`" in row, f"Checklist row missing its repeat reference: {item_id}")
+        require(mapped[item_id] <= set(re.findall(r"\bREQ-[0-9]{2,}\b", row)), f"Checklist row missing request IDs: {item_id}")
+    questions = re.split(r"^## Questions and answers[ \t]*$", body, flags=re.MULTILINE)
+    require(len(questions) == 2 and not re.search(r"^#{1,2} ", questions[-1], re.MULTILINE), "Checklist must end with Questions and answers")
+    for decision in state["decisions"]:
+        require(decision["id"] in questions[-1] and decision["question"] in questions[-1], f"Checklist Q&A omits {decision['id']}")
+        for option in decision["options"]:
+            require(option["label"] in questions[-1], f"Checklist Q&A omits an option for {decision['id']}")
+
+
 def validate_handoff(state: dict, body: str) -> None:
     """Check that the saved Markdown carries the ledger's irreplaceable content."""
     def contains(value: object, label: str) -> None:
@@ -326,7 +409,6 @@ def validate_handoff(state: dict, body: str) -> None:
     for repo in state["repositories"]:
         for value in (repo["name"], repo["path"]):
             contains(value, "repository mapping")
-    checklist_items = []
     for source in state["sources"]:
         contains(source["reference"], "source")
         for page in source.get("pages", []):
@@ -338,28 +420,7 @@ def validate_handoff(state: dict, body: str) -> None:
             require(original in normalized, f"Handoff omits source item: {item['id']}")
             if source["kind"] == "pdf" and f"page {item['page']}" not in body.lower():
                 raise ReviewError(f"Handoff omits PDF page: {item['id']}")
-            if "checklist" in item:
-                checklist_items.append(item)
-    if checklist_items:
-        check_ids = [item["id"] for item in checklist_items]
-        check_set = set(check_ids)
-        rows = [(match[1], match[0]) for match in re.finditer(r"^[ \t]*\| *`([^`\r\n]+)` *\|[^\r\n]*$", body, re.MULTILINE) if match[1] in check_set]
-        require([item_id for item_id, _ in rows] == check_ids, "Handoff checklist rows must appear once in source order")
-        for item, (_, row) in zip(checklist_items, rows):
-            require(item["checklist"]["locator"] in row, f"Handoff checklist row missing its locator: {item['id']}")
-            if "page" in item:
-                require(re.search(rf"\bpage {item['page']}\b", row, re.IGNORECASE), f"Handoff checklist row missing its page: {item['id']}")
-            repeat_of = item["checklist"].get("repeat_of")
-            if repeat_of:
-                require(f"`{repeat_of}`" in row, f"Handoff checklist row missing its repeat reference: {item['id']}")
-            mapped = {request["id"] for request in state["requests"] if item["id"] in request["source_ids"]}
-            require(mapped <= set(re.findall(r"\bREQ-[0-9]{2,}\b", row)), f"Handoff checklist row missing request IDs: {item['id']}")
-        questions = re.split(r"^## Questions and answers[ \t]*$", body, flags=re.MULTILINE)
-        require(len(questions) == 2 and not re.search(r"^#{1,2} ", questions[-1], re.MULTILINE), "Handoff must end with Questions and answers")
-        for decision in state["decisions"]:
-            require(decision["id"] in questions[-1] and decision["question"] in questions[-1], f"Handoff Q&A omits {decision['id']}")
-            for option in decision["options"]:
-                require(option["label"] in questions[-1], f"Handoff Q&A omits an option for {decision['id']}")
+    validate_checklist_rows(state, body)
     for item in state.get("priorities", []):
         contains(item["reason"], "priority reason")
     for request in state["requests"]:
@@ -392,7 +453,10 @@ def main() -> int:
     validate = commands.add_parser("validate", help="Validate saved review-state.json")
     validate.add_argument("file", type=Path)
     validate.add_argument("--check-files", action="store_true")
-    validate.add_argument("--handoff", type=Path, help="Check required ledger content in saved Markdown")
+    markdown = validate.add_mutually_exclusive_group()
+    markdown.add_argument("--handoff", type=Path, help="Check required ledger content in saved Markdown")
+    markdown.add_argument("--checklist-review", type=Path, help="Check the complete checklist draft before presenting it")
+    validate.add_argument("--source-pdf", type=Path, help="Cross-check the checklist inventory against the original PDF")
     args = parser.parse_args()
     try:
         if args.command == "parse":
@@ -400,8 +464,14 @@ def main() -> int:
         else:
             state = json.loads(args.file.read_text(encoding="utf-8"))
             result = validate_state(state, args.check_files)
+            if args.source_pdf and not (args.checklist_review or args.handoff):
+                raise ReviewError("--source-pdf requires --checklist-review or --handoff")
             if args.handoff:
                 validate_handoff(state, args.handoff.read_text(encoding="utf-8"))
+            if args.checklist_review or args.source_pdf:
+                result["checklist_coverage"] = audit_checklist(state, args.source_pdf)
+            if args.checklist_review:
+                validate_checklist_rows(state, args.checklist_review.read_text(encoding="utf-8"))
         print(json.dumps(result, ensure_ascii=False))
         return 0
     except (ReviewError, OSError, json.JSONDecodeError) as error:

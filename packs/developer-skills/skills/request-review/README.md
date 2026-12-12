@@ -6,7 +6,7 @@ Skill responses and generated reports are in English, including for Tagalog or B
 
 ## Install
 
-Installer prerequisites: Node.js 22.20+ with npm/npx, network access for a remote source, and Git for repository fallback. Runtime: an agent with readable application source and documents. Python 3.11+ is needed for versioned saves, optional state validation, or the recorded installer. A save inside a Git checkout needs Git to verify exclusion. PDF inspection may require host PDF tools, rendering or OCR. Report any unavailable methods. No other skill is required for basic review. On Windows, use PowerShell.
+Installer prerequisites: Node.js 22.20+ with npm/npx, network access for a remote source, and Git for repository fallback. Runtime: an agent with readable application source and documents. Python 3.11+ supports checklist validation, exports, versioned saves and the recorded installer. A save inside a Git checkout needs Git to verify exclusion. PDF inspection may require host PDF tools, rendering or OCR. Report any unavailable methods. No other skill is required for basic review. On Windows, use PowerShell.
 
 **Direct project install, PowerShell from the target application folder.** Replace `D:\My App` with that folder. `--agent codex claude-code` selects both agents; choose one agent name if only one is wanted. `--copy` installs copies in project agent destinations.
 
@@ -336,7 +336,7 @@ After the review appears in chat, send this by itself:
 
 `$request-review --file` and `/request-review --file` do the same thing. Request the detailed, summary, filtered, or client view first if you want that exact presentation. `--file` takes no other flags or new document. The agent uses Python 3.11+ and the original Markdown from the displayed reply, or all displayed parts of the same review in order. Even a long review keeps the wording and scope you saw. Git is required in a Git checkout to verify the ignored destination. If original Markdown is unavailable, supply the exact Markdown to continue the export.
 
-The command returns a link to `.request-reviews/exports/<content-id>/review.md` in the target application. Identical exports reuse the same file. Export stops there. Use “Save this review” for a resumable planning handoff or “Save this review and keep it updated” for automatic checkpoints. See [export rules](references/state-and-handoff.md#export-the-displayed-review) for continued views and exact source requirements.
+The command returns a link to `.request-reviews/exports/<content-id>/review.md` in the target application. For a checklist, the reply identifies the view saved and its known coverage. A compact or partial export also links the full saved checklist when one exists for that review. Identical exports reuse the same file. Export stops there. Use “Save this review” for a resumable planning handoff or “Save this review and keep it updated” for automatic checkpoints. See [export rules](references/state-and-handoff.md#export-the-displayed-review) for continued views and exact source requirements.
 
 ### Choose the next step after a review
 
@@ -444,6 +444,14 @@ Python 3.11+ can validate a saved ledger's IDs, recorded source coverage, decisi
 ```powershell
 python '<installed-skill-dir>/scripts/review_state.py' validate '<version-folder>/review-state.json' --check-files --handoff '<version-folder>/reviewed-requirements.md'
 ```
+
+The agent checks complete checklist drafts before presenting them, including chat-only reviews. To verify a complete saved checklist yourself, use PowerShell from the application workspace. Replace `<installed-skill-dir>`, `<version-folder>`, and `<original-pdf>` with their actual paths. Include `--source-pdf` when checking a single PDF and the Python interpreter has PyMuPDF installed. For other sources, or when the PDF text checker is unavailable, omit `--source-pdf` and reconcile the source visually or against the original text.
+
+```powershell
+python '<installed-skill-dir>/scripts/review_state.py' validate '<version-folder>/review-state.json' --checklist-review '<version-folder>/reviewed-requirements.md' --source-pdf '<original-pdf>'
+```
+
+The check returns inventoried rows by kind, inventoried pages, partial or unreadable pages, and recognized PDF text checkbox matches when checked. The displayed Markdown must keep each inventoried row with its original wording and request mapping. Forms, graphics and instructions can require rendered inspection. See the [coverage rules](references/review-workflow.md#checking-checklist-coverage).
 
 The `parse` helper checks document-path and option tokens when syntax is ambiguous. For a document invocation, use a real accessible document. PowerShell from the target application folder, replacing the installed directory and PDF path:
 
