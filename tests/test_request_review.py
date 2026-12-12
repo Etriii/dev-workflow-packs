@@ -4,6 +4,9 @@ from copy import deepcopy
 import importlib.util
 import json
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -54,6 +57,37 @@ def example(root: Path) -> dict:
             ], "recommended": "1", "rationale": "Signed-link access is personal", "selected": None, "origin": "pending", "unresolved_facts": ["Monitor data visibility policy unknown"]},
         ],
     }
+
+
+def handoff(state: dict) -> str:
+    parts = ["# Reviewed requirements"]
+    parts += [f"{r['name']} {r['path']}" for r in state["repositories"]]
+    for source in state["sources"]:
+        parts.append(source["reference"])
+        parts += [page.get("unreadable", "") for page in source.get("pages", [])]
+        for item in source["items"]:
+            text = f"{item['original']} page {item['page']}" if "page" in item else item["original"]
+            if "checklist" in item:
+                mapping = " ".join(req["id"] for req in state["requests"] if item["id"] in req["source_ids"])
+                locator = item["checklist"]["locator"]
+                repeat = item["checklist"].get("repeat_of")
+                parts.append(f"| `{item['id']}` | {locator} {text} | {mapping} | {f'`{repeat}`' if repeat else ''} |")
+            else:
+                parts.append(f"{item['id']} {text}")
+    for request in state["requests"]:
+        parts.append(f"{request['id']} {request['english']} {request['scope']} {' '.join(request['source_ids'])}")
+        parts += request["acceptance"] + request["dependencies"] + request["unresolved_facts"]
+        parts += [" ".join(str(value) for value in location.values()) for location in request["locations"]]
+        parts += [evidence["finding"] for evidence in request["evidence"]]
+        parts += [file["path"] for file in request["files"]]
+    parts += [item["reason"] for item in state.get("priorities", [])]
+    parts.append("## Questions and answers")
+    for decision in state["decisions"]:
+        parts.append(f"{decision['id']} {decision['origin']} {decision['question']} {decision.get('selected') or ''} {decision['rationale']}")
+        parts += [option["label"] for option in decision["options"]]
+        if decision.get("delegation"):
+            parts.append(decision["delegation"])
+    return "\n".join(parts) + "\n"
 
 
 class ReviewStateTests(unittest.TestCase):
@@ -172,27 +206,64 @@ class ReviewStateTests(unittest.TestCase):
         review_state.validate_state(state, check_files=True)
 
     def test_handoff_preserves_sources_ids_english_decisions_and_repositories(self):
-        parts = ["# Reviewed requirements"]
-        parts += [f"{r['name']} {r['path']}" for r in self.state["repositories"]]
-        for source in self.state["sources"]:
-            parts.append(source["reference"])
-            parts += [page.get("unreadable", "") for page in source.get("pages", [])]
-            parts += [f"{item['id']} {item['original']} page {item['page']}" if "page" in item else f"{item['id']} {item['original']}" for item in source["items"]]
-        for request in self.state["requests"]:
-            parts.append(f"{request['id']} {request['english']} {request['scope']} {' '.join(request['source_ids'])}")
-            parts += request["acceptance"] + request["dependencies"] + request["unresolved_facts"]
-            parts += [" ".join(str(value) for value in location.values()) for location in request["locations"]]
-            parts += [evidence["finding"] for evidence in request["evidence"]]
-            parts += [file["path"] for file in request["files"]]
-        for decision in self.state["decisions"]:
-            parts.append(f"{decision['id']} {decision['origin']} {decision['question']} {decision.get('selected') or ''} {decision['rationale']}")
-            parts += [option["label"] for option in decision["options"]]
-        body = "\n".join(parts)
+        body = handoff(self.state)
         review_state.validate_handoff(self.state, body)
         with self.assertRaisesRegex(review_state.ReviewError, "omits source item"):
             review_state.validate_handoff(self.state, body.replace(self.state["sources"][0]["items"][0]["original"], ""))
         with self.assertRaisesRegex(review_state.ReviewError, "location or access"):
             review_state.validate_handoff(self.state, body.replace("Public with a valid signed ticket link", ""))
+
+    def checklist(self):
+        state = deepcopy(self.state)
+        pdf = state["sources"][1]
+        pdf["pages"][0]["checklist_counts"] = {"checkbox": 1}
+        pdf["pages"][1]["checklist_counts"] = {"field": 1, "checkbox": 1}
+        pdf["pages"][2]["checklist_counts"] = {}
+        pdf["items"][0]["checklist"] = {"kind": "checkbox", "locator": "I.1 / box 1"}
+        pdf["items"][1]["checklist"] = {"kind": "field", "locator": "II / form / field 1"}
+        pdf["items"].append({"id": "S5", "page": 2, "original": pdf["items"][0]["original"],
+                             "checklist": {"kind": "checkbox", "locator": "III / box 1", "repeat_of": "S3"}})
+        state["requests"][0]["source_ids"].append("S5")
+        state["requests"][2]["locations"] = [{"kind": "deliverable", "name": "Evaluation form"}]
+        state["priorities"] = [{"request_id": "REQ-03", "reason": "Needed before the evaluation form can be finalized."}]
+        return state
+
+    def test_checklist_reconciles_source_counts_and_keeps_repeated_occurrences(self):
+        state = self.checklist()
+        review_state.validate_state(state)
+        body = handoff(state)
+        review_state.validate_handoff(state, body)
+        with self.assertRaisesRegex(review_state.ReviewError, "appear once in source order"):
+            review_state.validate_handoff(state, body.replace("| `S5` |", "| S5 |"))
+        with self.assertRaisesRegex(review_state.ReviewError, "missing its repeat reference"):
+            review_state.validate_handoff(state, body.replace("| `S3` |\n", "| S3 |\n"))
+        with self.assertRaisesRegex(review_state.ReviewError, "end with Questions and answers"):
+            review_state.validate_handoff(state, body + "## Notes\n")
+        state["sources"][1]["items"].pop()
+        state["requests"][0]["source_ids"].remove("S5")
+        with self.assertRaisesRegex(review_state.ReviewError, "Checklist tally mismatch"):
+            review_state.validate_state(state)
+
+    def test_checklist_does_not_merge_independent_checks_or_unrelated_repeats(self):
+        state = self.checklist()
+        state["requests"][0]["source_ids"].append("S4")
+        with self.assertRaisesRegex(review_state.ReviewError, "Independent checklist row"):
+            review_state.validate_state(state)
+        state["requests"][0]["source_ids"].remove("S4")
+        state["requests"][2]["source_ids"].append("S5")
+        with self.assertRaisesRegex(review_state.ReviewError, "original request mapping"):
+            review_state.validate_state(state)
+
+    def test_delegated_decision_requires_user_instruction_and_does_not_resolve_facts(self):
+        decision = self.state["decisions"][1]
+        decision.update(origin="decided by reviewer", selected="1")
+        with self.assertRaisesRegex(review_state.ReviewError, "user delegation"):
+            review_state.validate_state(self.state)
+        decision["delegation"] = "Choose the presentation using the existing scope."
+        with self.assertRaisesRegex(review_state.ReviewError, "delegated answer"):
+            review_state.validate_state(self.state)
+        decision["unresolved_facts"] = []
+        review_state.validate_state(self.state)
 
     def test_chat_modes_and_quoted_file_tokens(self):
         document = self.root / "requirements with spaces.pdf"
@@ -226,6 +297,106 @@ class ReviewStateTests(unittest.TestCase):
         ):
             with self.subTest(tokens=tokens), self.assertRaises(review_state.ReviewError):
                 review_state.parse_request(tokens)
+
+
+class ReviewStoreTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.state = example(self.root)
+        self.pdf = self.root / "requirements with spaces.pdf"
+        self.pdf.write_bytes(b"%PDF-1.4\noriginal source\n")
+
+    def run_store(self, *args, draft=None):
+        state = self.state if draft is None else draft
+        draft_file = self.root / "draft.json"
+        body_file = self.root / "draft.md"
+        draft_file.write_text(json.dumps(state), encoding="utf-8")
+        body_file.write_text(handoff(state), encoding="utf-8")
+        return subprocess.run([sys.executable, "-B", str(SCRIPT.with_name("review_store.py")), str(draft_file),
+                               str(body_file), "--workspace", str(self.root), *args], capture_output=True, text=True)
+
+    def save(self, *args, draft=None):
+        result = self.run_store(*args, draft=draft)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.root), *args], capture_output=True, check=True)
+
+    @unittest.skipUnless(shutil.which("git"), "Git is needed to verify generated paths")
+    def test_ordered_versions_keep_prior_answers_and_shared_pdf(self):
+        self.git("init", "-q")
+        ignore = self.root / ".gitignore"
+        ignore.write_bytes(b"# Existing comment\r\n*.local\r\n")
+        first = self.save("--title", "Capstone Review", "--source-pdf", str(self.pdf), "--session-id", "session-1")
+        path = Path(first["state"])
+        self.assertRegex(first["review_id"], r"^\d{8}T\d{6}Z-capstone-review-[0-9a-f]{8}$")
+        self.assertEqual(path.parent.name, "v001")
+        self.assertTrue(first["git_ignored"])
+        self.assertEqual(ignore.read_bytes(), b"# Existing comment\r\n*.local\r\n/.request-reviews/\r\n")
+        self.git("check-ignore", "-q", "--", path.relative_to(self.root).as_posix())
+        before = path.read_bytes()
+        first_state = json.loads(before)
+        self.assertEqual(first_state["session_id"], "session-1")
+        self.assertTrue(self.save("--review", first["review_id"], draft=first_state)["reused"])
+
+        revised = deepcopy(first_state)
+        revised["decisions"][1].update(origin="selected by user", selected="2")
+        second = self.save("--review", first["review_id"], "--session-id", "session-2", draft=revised)
+        second_file = Path(second["state"])
+        second_state = json.loads(second_file.read_bytes())
+        self.assertEqual(second_file.parent.name, "v002")
+        self.assertEqual(second_state["revision_of"], "v001/review-state.json")
+        self.assertEqual(second_state["session_id"], "session-2")
+        self.assertEqual(second_state["source_pdf"], first_state["source_pdf"])
+        self.assertEqual((path.parent.parent / second_state["source_pdf"]).read_bytes(), self.pdf.read_bytes())
+        self.assertIn("requirements%20with%20spaces.pdf", Path(second["handoff"]).read_text(encoding="utf-8"))
+        self.assertEqual(path.read_bytes(), before)
+        self.assertIn("stale", self.run_store("--review", first["review_id"], draft=revised).stderr)
+        self.assertEqual(ignore.read_bytes().count(b"/.request-reviews/"), 1)
+
+        review = path.parent.parent
+        archived = (review / second_state["source_pdf"]).read_bytes()
+        self.pdf.write_bytes(b"%PDF-1.4\nrevised source\n")
+        third = self.save("--review", review.name, "--source-pdf", str(self.pdf), draft=second_state)
+        self.assertEqual(third["version"], 3)
+        third_state = json.loads(Path(third["state"]).read_bytes())
+        self.assertEqual((review / second_state["source_pdf"]).read_bytes(), archived)
+        self.assertEqual((review / third_state["source_pdf"]).read_bytes(), self.pdf.read_bytes())
+        self.git("check-ignore", "-q", "--", (review / third_state["source_pdf"]).relative_to(self.root).as_posix())
+
+    def test_legacy_review_resumes_without_moving_original(self):
+        run = self.root / ".request-reviews" / "20261122T120000Z-legacy"
+        run.mkdir(parents=True)
+        original = run / "review-state.json"
+        original.write_text(json.dumps(self.state), encoding="utf-8")
+        (run / "reviewed-requirements.md").write_text(handoff(self.state), encoding="utf-8")
+        (run / "requirements.pdf").write_bytes(self.pdf.read_bytes())
+        self.assertTrue(self.save("--review", run.name)["reused"])
+        updated = deepcopy(self.state)
+        updated["decisions"][1].update(origin="selected by user", selected="2")
+        result = self.save("--review", run.name, draft=updated)
+        revision = Path(result["state"])
+        self.assertEqual(revision.relative_to(run).as_posix(), "v002/review-state.json")
+        saved = json.loads(revision.read_bytes())
+        self.assertEqual(saved["revision_of"], "review-state.json")
+        self.assertEqual(saved["source_pdf"], "requirements.pdf")
+        self.assertEqual(json.loads(original.read_bytes()), self.state)
+
+    @unittest.skipUnless(shutil.which("git"), "Git is needed to detect tracked output")
+    def test_tracked_generated_directory_and_invalid_ids_are_refused(self):
+        self.git("init", "-q")
+        output = self.root / ".request-reviews"
+        output.mkdir()
+        (output / "tracked.txt").touch()
+        self.git("add", "--", ".request-reviews/tracked.txt")
+        result = self.run_store("--title", "Unrelated review")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("tracked or unverified", result.stderr)
+        self.assertFalse((self.root / ".gitignore").exists())
+        self.assertIn("Invalid review ID", self.run_store("--review", "../outside").stderr)
 
 
 if __name__ == "__main__":

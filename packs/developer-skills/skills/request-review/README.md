@@ -6,7 +6,7 @@ Skill responses and generated reports are in English, including for Tagalog or B
 
 ## Install
 
-Installer prerequisites: Node.js 22.20+ with npm/npx; network access for a remote source; Git for repository fallback. Runtime: an agent with readable application source and any supplied documents. Python 3.11+ is needed only for the optional state helper or recorded installer. PDF inspection may require host PDF tools, rendering or OCR; unavailable methods must be reported. No other skill is required for basic review. On Windows, use PowerShell.
+Installer prerequisites: Node.js 22.20+ with npm/npx, network access for a remote source, and Git for repository fallback. Runtime: an agent with readable application source and documents. Python 3.11+ is needed for versioned saves, optional state validation, or the recorded installer. A save inside a Git checkout needs Git to verify exclusion. PDF inspection may require host PDF tools, rendering or OCR. Report any unavailable methods. No other skill is required for basic review. On Windows, use PowerShell.
 
 **Direct project install, PowerShell from the target application folder.** Replace `D:\My App` with that folder. `--agent codex claude-code` selects both agents; choose one agent name if only one is wanted. `--copy` installs copies in project agent destinations.
 
@@ -137,6 +137,15 @@ app/Notices.php | Proposed modification | Fix active filtering
 
 The detailed form keeps the same original quotation, source/page citation and overview, then adds the inspected source range, rationale and a proposed filtering acceptance check. A summary replaces source/file tables with concise category bullets describing intended behavior and route/access restrictions. It retains request IDs and source citations immediately after each request description, for example `REQ-01 — Hide expired notices from the active PACD banner — requirements.pdf, page 4`. It still ends with the complete Q&A described below.
 
+### Review a checklist or rubric
+
+```text
+$request-review "submission-checklist.pdf"
+Prioritize Android demos. I will handle the video, manual and final upload. Show the work needed for missing or partial items.
+```
+
+Use the same invocation for a document, attachment or pasted checklist. The agent detects structured requirements, tallies source rows before review, and keeps each checkbox, checkable table row, field and acceptance criterion visible in source order. Each row shows its full section locator, exact source wording, physical PDF page or text location, request IDs, evidence status, owner or demo surface, and remaining work or proof. Independently verifiable checks have independent request IDs even when they share work. True repeats point to their earlier rows and request IDs. Proposed exemptions, unavailable evidence and user-managed deliverables remain visible. A short **What to do first** list uses your priorities, dependencies and deadlines. Coverage reports distinguish pages inspected from rows accounted for. `--detailed` expands evidence, `--summary` keeps the visible checklist with shorter findings, and client summaries retain the client block format with the relevant checklist checks and locators. The review stops at findings and questions unless you request further action. The [checklist workflow](references/review-workflow.md#checklists-and-rubrics) defines the coverage rules.
+
 ### Requests by change type
 
 Ordinary default, detailed, summary and saved full reviews add a compact **Requests by change type** table near the bottom, after request details, verification and notes and immediately before the final Q&A. The columns contain request IDs only. Each request gets one row in original order; an ID appears in every applicable column on that same row. A fictional example:
@@ -156,6 +165,8 @@ Already-satisfied requests with no planned change and excluded/deferred requests
 Reuse the review's existing questions and decision records. Requests stay in original source order; a request needing input stays in place with its uncertainty and a question reference in the recommendation/readiness cell, such as `Needs clarification — Q-01`, `Needs your verification — Q-02` or `Source needed — Q-03`. Category headings may repeat to preserve that order. New questions use stable `Q-01` IDs; resumed reviews retain their existing decision IDs. No extra input queue or table column is added.
 
 Every default, detailed and summary review ends with **Questions and answers**, after verification, notes and other closing material. It lists all questions raised during that review together, including earlier host prompts, answered questions, applied defaults, and pending requests for facts, sources or user verification. Order entries by affected request order, then question order. Each entry references its request IDs, gives the question, meaningful options with tradeoffs, recommendation/default and rationale when available, and the current answer with provenance. Missing facts have no default; ask for the exact information or evidence needed. Agent-owned investigation stays an evidence limit rather than becoming homework for the user.
+
+The agent asks one decision per question, starting with the input that unlocks the most work. A follow-up that introduces a different decision gets a new record while the earlier question and its answer remain visible. For example, “Choose which screen to demonstrate based on the Android-first priority” delegates that choice. The record shows **Decided by reviewer**, the reason and your instruction. A later choice about which demo changes to keep has its own record.
 
 For example, a review containing the notice request and a later REQ-02 about an unavailable report template could close as follows. The template request remains in its original position above with `Source needed — Q-02`:
 
@@ -255,7 +266,7 @@ To save this presentation explicitly:
 Save this client summary.
 ```
 
-This adds `client-summary.md` alongside the full `reviewed-requirements.md`, `review-state.json` and appropriate source copy under the existing safe run/revision rules. A general “save this review” still saves the full handoff, and an explicit project-document destination follows its ownership rules. The client summary alone is not a planning handoff. Rendering stops after the revision summary and Q&A; implementation, sending and committing require separate authorization.
+This adds `client-summary.md` alongside `reviewed-requirements.md` and `review-state.json` in the identified checkpoint. The original PDF is shared at the review level when appropriate. A general “save this review” saves the full handoff for planning. An explicit project-document destination follows its ownership rules. Rendering stops after the revision summary and Q&A. Implementation, sending and committing require separate authorization.
 
 ## Follow-ups, saving and planning
 
@@ -277,12 +288,24 @@ Implement REQ-01 and REQ-03.
 
 Natural filtering preserves excluded IDs and their source history. The agent explains if an exclusion leaves a required dependency. Answers are reused; a later explicit answer overrides an applied default. “Confirmed” confirms scope, “prepare a plan” permits planning, and an explicit implementation request permits only the identified implementation scope under project rules. “Fix it” concerns established fixes, not every optional recommendation. No review default authorizes edits, emails, commits, pushes or deployment.
 
-Normal review creates no files. “Save this review” or a fresh-session handoff writes `reviewed-requirements.md`, `review-state.json` and an appropriate byte-preserved PDF under a unique `.request-reviews/YYYYMMDDTHHMMSSZ-<unique-id>/` in the target workspace. It preserves revisions and source mappings; an explicit project document path follows that document's ownership instead. Generated runs are Git-ignored by a narrowly scoped rule after safety checks. An interrupted identified run resumes; a changed decision gets a new linked revision. Missing tools or unreadable pages are reported and dependent facts remain unresolved. A saved handoff is reviewed requirements, not an approved implementation plan.
+Normal review creates no files. “Save this review” or a fresh-session handoff writes `reviewed-requirements.md` and `review-state.json` under `.request-reviews/YYYYMMDDTHHMMSSZ-<subject>-<unique-id>/v001/` in the target application. The agent uses Python 3.11+ and Git for an application inside a Git checkout. The root-anchored `/.request-reviews/` rule is added to the verified repository's `.gitignore` only when needed. The save verifies exclusion and refuses already tracked output. Outside Git the agent reports that exclusion is unverified. An explicit project document path follows that document's ownership.
+
+The agent returns the exact paths. Review folders sort by UTC creation time and each starts at `v001`. A material saved change appends `v002`, `v003` and so on, sharing the archived original PDF when its bytes match. An unchanged save reuses the existing version. Older flat reviews can be read in place and gain `v002` on their first material revision. A saved checkpoint includes request and question IDs, optional session ID when available, and its previous state link. To resume in a fresh session, replace the example ID below with the saved folder name. The selected review uses its highest checkpoint unless you request a historical version. If several reviews could match, the agent asks which. Saving stops at the handoff.
+
+```text
+$request-review Resume the saved review 20261122T120000Z-submission-checklist-ab12cd34 and show the pending questions.
+```
+
+```text
+Q-02: I will handle the final upload. Save this review.
+```
+
+These examples read the identified checkpoint and review records. The second applies the explicit answer and writes a new checkpoint if it changes the ledger. For a client-only save, “Save this client summary” adds the requested presentation beside the identified checkpoint without overwriting earlier client text. See the [storage and resume rules](references/state-and-handoff.md#saved-reviews-and-revisions) for legacy runs, helper inputs and save failures.
 
 For a client-facing solution and readiness review before planning, optionally point `plan-review` at the full saved Markdown in a new session:
 
 ```text
-$plan-review ".request-reviews/20261122T120000Z-example/reviewed-requirements.md"
+$plan-review ".request-reviews/20261122T120000Z-submission-checklist-ab12cd34/v001/reviewed-requirements.md"
 ```
 
 It explains each request, proposed solution, work to plan, rationale and expected benefit, and offers `--detailed` and a later `--summary` for client communication. In the same conversation, “Review this scope with plan-review before implementation planning” passes the full current review. This step is optional and does not create the implementation plan or authorize implementation.
@@ -290,17 +313,17 @@ It explains each request, proposed solution, work to plan, rationale and expecte
 For the implementation plan, point `implementation-plan` at the saved Markdown and include any plan-review findings:
 
 ```text
-$implementation-plan ".request-reviews/20261122T120000Z-example/reviewed-requirements.md"
+$implementation-plan ".request-reviews/20261122T120000Z-submission-checklist-ab12cd34/v001/reviewed-requirements.md"
 ```
 
 Replace the example run folder with the actual returned path; Claude Code uses `/plan-review` or `/implementation-plan` respectively. In the same conversation, “Use this reviewed scope with implementation-plan” passes full recorded requirements, evidence, decisions and any plan-review findings. These skills must be installed separately; implementation-plan still asks its own phase-sizing and action questions. If unavailable, the full Markdown handoff remains usable later. Optional `bug-investigation` can deepen a defect investigation; `change-report` can describe changes after authorized implementation. Neither is a prerequisite.
 
 ### Optional terminal state check
 
-Python 3.11+ can validate a saved ledger's IDs, source coverage, decision provenance, file references and full Markdown handoff. PowerShell from the target application folder; replace `<installed-skill-dir>` and `<run-folder>` with real paths:
+Python 3.11+ can validate a saved ledger's IDs, recorded source coverage, decision provenance, file references and full Markdown handoff. PowerShell from the target application folder, replacing `<installed-skill-dir>` and `<version-folder>` with real paths:
 
 ```powershell
-python '<installed-skill-dir>/scripts/review_state.py' validate '<run-folder>/review-state.json' --check-files --handoff '<run-folder>/reviewed-requirements.md'
+python '<installed-skill-dir>/scripts/review_state.py' validate '<version-folder>/review-state.json' --check-files --handoff '<version-folder>/reviewed-requirements.md'
 ```
 
 The `parse` helper checks document-path and option tokens when syntax is ambiguous. For a document invocation, use a real accessible document. PowerShell from the target application folder, replacing the installed directory and PDF path:

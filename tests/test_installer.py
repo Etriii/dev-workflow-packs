@@ -62,7 +62,7 @@ class CatalogTests(unittest.TestCase):
                 elif name == "bug-investigation":
                     expected_files |= {"scripts/bug_investigation.py", "references/report-format.md", "references/repository-evidence.md", "assets/brief.md", "assets/detailed.md"}
                 elif name == "request-review":
-                    expected_files |= {"scripts/review_state.py", "references/review-workflow.md", "references/state-and-handoff.md", "references/client-summary.md"}
+                    expected_files |= {"scripts/review_state.py", "scripts/review_store.py", "references/review-workflow.md", "references/state-and-handoff.md", "references/client-summary.md"}
                 elif name == "system-settings":
                     expected_files |= {"references/discovery.md", "references/implementation.md"}
                 elif name == "implementation-plan":

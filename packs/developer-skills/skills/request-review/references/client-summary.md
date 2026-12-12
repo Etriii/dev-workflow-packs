@@ -2,6 +2,8 @@
 
 Use for `--client` and `--client --detailed`. Render one identified request-review from the current conversation or its full saved handoff. If none is identifiable, request a review first; if ambiguous, ask which. Do not select a new document, investigate the application again, apply new defaults, infer approval or silently change scope. Reuse source wording, request order, exclusions, recorded decisions, evidence limits and unanswered facts. Mark older evidence when it may be stale.
 
+For checklists, use the recorded source locators, item-level dispositions and applicable proof in the request blocks. Where a repeated row points to the same requirement, refer to its source locator in that block. Keep the complete row-by-row checklist in the saved review.
+
 ## Wording and layout
 
 Title the output **Revision summary**. A short opening such as “The following revisions describe the proposed deliverables and expected results” is sufficient. Use neutral revision statements, plain professional English and concrete work descriptions. Do not address a client as “you,” write a letter, add conversational commentary, discuss tooling/authorship or claim that a person wrote the document. Preserve original quotations in their source language. Neither client mode adds implementation or sending permission.

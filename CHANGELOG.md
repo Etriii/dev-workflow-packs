@@ -2,6 +2,8 @@
 
 ## Unreleased collection 0.1.0
 
+- Preserve checklist and rubric items individually in request-review, reconcile source coverage, record delegated decisions, and save ordered review checkpoints under `.request-reviews/`.
+
 - Fix project registry setup in `bug-investigation` and `change-report` when repository mappings follow the project options.
 
 - Discover relevant skills by default in new implementation plans, report phase sizing and skill assignments, and carry Caveman into execution prompts when available. Preserve skill removals on revision, clarify the plan-review handoff, and document optional Graphify and Codex goal workflows.
