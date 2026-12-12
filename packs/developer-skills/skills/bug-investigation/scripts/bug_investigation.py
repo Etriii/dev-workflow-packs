@@ -289,6 +289,7 @@ def main(argv: list[str] | None = None) -> int:
     parse = sub.add_parser("parse", help="Validate agent-chat request tokens")
     parse.add_argument("tokens", nargs=argparse.REMAINDER)
     project = sub.add_parser("project", help="Read or set the compatible project registry")
+    project.set_defaults(action="project")
     project.add_argument("operation", choices=("list", "set"))
     project.add_argument("--config")
     project.add_argument("--project")
@@ -303,7 +304,13 @@ def main(argv: list[str] | None = None) -> int:
     validate.add_argument("--file", required=True)
     validate.add_argument("--detailed", action="store_true")
     validate.add_argument("--allow-hashes", action="store_true")
-    args = parser.parse_args(argv)
+    if argv is None:
+        argv = sys.argv[1:]
+    # Argparse supports intermixed arguments on the project parser, where there are no subcommands.
+    if argv and argv[0] == "project":
+        args = project.parse_intermixed_args(argv[1:])
+    else:
+        args = parser.parse_args(argv)
     try:
         if args.action == "parse":
             result = parse_request(args.tokens[1:] if args.tokens[:1] == ["--"] else args.tokens)

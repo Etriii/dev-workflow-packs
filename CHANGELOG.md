@@ -2,6 +2,8 @@
 
 ## Unreleased collection 0.1.0
 
+- Fix project registry setup in `bug-investigation` and `change-report` when repository mappings follow the project options.
+
 - Discover relevant skills by default in new implementation plans, report phase sizing and skill assignments, and carry Caveman into execution prompts when available. Preserve skill removals on revision, clarify the plan-review handoff, and document optional Graphify and Codex goal workflows.
 
 - Save useful implementation-plan browser verification screenshots as matched `-old.png` and `-new.png` files in the task's comparison folder, with evidence links in the handoff.

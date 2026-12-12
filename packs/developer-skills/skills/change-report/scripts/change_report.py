@@ -441,7 +441,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo-to", action="append", default=[])
     parser.add_argument("--token")
     parser.add_argument("--context")
-    args = parser.parse_args(argv)
+    args = parser.parse_intermixed_args(argv)
     try:
         if args.action == "help":
             parser.print_help(); return 0
