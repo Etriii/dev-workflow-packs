@@ -144,7 +144,9 @@ $request-review "submission-checklist.pdf"
 Prioritize Android demos. I will handle the video, manual and final upload. Show the work needed for missing or partial items.
 ```
 
-Use the same invocation for a document, attachment or pasted checklist. The agent detects structured requirements, tallies source rows before review, and keeps each checkbox, checkable table row, field and acceptance criterion visible in source order. Each row shows its full section locator, exact source wording, physical PDF page or text location, request IDs, evidence status, owner or demo surface, and remaining work or proof. Independently verifiable checks have independent request IDs even when they share work. True repeats point to their earlier rows and request IDs. Proposed exemptions, unavailable evidence and user-managed deliverables remain visible. A short **What to do first** list uses your priorities, dependencies and deadlines. Coverage reports distinguish pages inspected from rows accounted for. `--detailed` expands evidence, `--summary` keeps the visible checklist with shorter findings, and client summaries retain the client block format with the relevant checklist checks and locators. The review stops at findings and questions unless you request further action. The [checklist workflow](references/review-workflow.md#checklists-and-rubrics) defines the coverage rules.
+Use the same invocation for a document, attachment or pasted checklist. The agent tallies source rows before review and keeps each checkbox, checkable table row, field and acceptance criterion visible in source order. Each row shows its source locator and wording, request IDs, evidence status, applicable owner or surface, and remaining work or proof. True repeats point to earlier rows and request IDs. Proposed exemptions, unavailable evidence and user-managed deliverables remain visible. Coverage distinguishes pages inspected from rows accounted for.
+
+Short reviews fit in one compact reply. A review is long when it has **20 or more trackable rows** or the concise findings, evidence and Q&A still need **about 1,500 words**. Long reviews open with **What to do first** when there is work to prioritize, keep the full source order, and indicate what remains if the review spans replies. They may suggest saving and keeping the review updated. Both layouts keep stable IDs, independently verifiable checks and complete Q&A. `--detailed` expands evidence, `--summary` condenses findings, and client summaries keep the client block format. The review stops at findings and questions unless you request further action. See [review length](references/review-workflow.md#review-length) and the [checklist workflow](references/review-workflow.md#checklists-and-rubrics).
 
 ### Requests by change type
 
@@ -288,7 +290,7 @@ Implement REQ-01 and REQ-03.
 
 Natural filtering preserves excluded IDs and their source history. The agent explains if an exclusion leaves a required dependency. Answers are reused; a later explicit answer overrides an applied default. “Confirmed” confirms scope, “prepare a plan” permits planning, and an explicit implementation request permits only the identified implementation scope under project rules. “Fix it” concerns established fixes, not every optional recommendation. No review default authorizes edits, emails, commits, pushes or deployment.
 
-Normal review creates no files. “Save this review” or a fresh-session handoff writes `reviewed-requirements.md` and `review-state.json` under `.request-reviews/YYYYMMDDTHHMMSSZ-<subject>-<unique-id>/v001/` in the target application. The agent uses Python 3.11+ and Git for an application inside a Git checkout. The root-anchored `/.request-reviews/` rule is added to the verified repository's `.gitignore` only when needed. The save verifies exclusion and refuses already tracked output. Outside Git the agent reports that exclusion is unverified. An explicit project document path follows that document's ownership.
+Reviews stay in chat by default. “Save this review” or a fresh-session handoff writes `reviewed-requirements.md` and `review-state.json` under `.request-reviews/YYYYMMDDTHHMMSSZ-<subject>-<unique-id>/v001/` in the target application. The agent uses Python 3.11+ and Git for an application inside a Git checkout. The root-anchored `/.request-reviews/` rule is added to the verified repository's `.gitignore` only when needed. The save verifies exclusion and refuses already tracked output. Outside Git the agent reports that exclusion is unverified. An explicit project document path follows that document's ownership.
 
 The agent returns the exact paths. Review folders sort by UTC creation time and each starts at `v001`. A material saved change appends `v002`, `v003` and so on, sharing the archived original PDF when its bytes match. An unchanged save reuses the existing version. Older flat reviews can be read in place and gain `v002` on their first material revision. A saved checkpoint includes request and question IDs, optional session ID when available, and its previous state link. To resume in a fresh session, replace the example ID below with the saved folder name. The selected review uses its highest checkpoint unless you request a historical version. If several reviews could match, the agent asks which. Saving stops at the handoff.
 
@@ -301,6 +303,24 @@ Q-02: I will handle the final upload. Save this review.
 ```
 
 These examples read the identified checkpoint and review records. The second applies the explicit answer and writes a new checkpoint if it changes the ledger. For a client-only save, “Save this client summary” adds the requested presentation beside the identified checkpoint without overwriting earlier client text. See the [storage and resume rules](references/state-and-handoff.md#saved-reviews-and-revisions) for legacy runs, helper inputs and save failures.
+
+### Keep a review updated automatically
+
+In the chat for an identified review, use this command to save it and opt in:
+
+```text
+Save this review and keep it updated.
+```
+
+The first save creates `v001`. On an already saved review, enabling automatic saves alone keeps the current version. The option follows only that review when resumed at its latest checkpoint in another session. While opted in, an answered decision, changed scope, material evidence, or corrected requirement can create **one version per review turn**. Explanations, reading existing content, formatting and filters keep the current version. For example, “What does Q-02 mean?” stays in chat, while “Q-02: I will handle the final upload” is saved if it changes the decision. The agent edits the affected records in local drafts, shares the same archived PDF, and returns the new version and path. Historical versions remain available for reading. These commands authorize review files only. The Git and Python prerequisites are the same as for manual saves.
+
+Use this command in the identified review to return to manual saving:
+
+```text
+Stop automatically saving this review.
+```
+
+Pausing preserves the saved versions and leaves the current conversation available. To opt in again, repeat “Save this review and keep it updated.” The review's separate policy records the preference without adding a version by itself. A failed automatic save is reported with the last saved version. The [automatic-save rules](references/state-and-handoff.md#automatic-checkpoints) describe resume and failure behavior.
 
 For a client-facing solution and readiness review before planning, optionally point `plan-review` at the full saved Markdown in a new session:
 

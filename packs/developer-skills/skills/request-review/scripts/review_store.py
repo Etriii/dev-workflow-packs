@@ -19,6 +19,7 @@ from review_state import ReviewError, require, validate_handoff, validate_state
 OUTPUT = ".request-reviews"
 STATE = "review-state.json"
 HANDOFF = "reviewed-requirements.md"
+SAVE_POLICY = "save-policy.json"
 RUN_ID = re.compile(r"\d{8}T\d{6}Z-[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?")
 VERSION = re.compile(r"v([0-9]{3,})")
 SAVE_FIELDS = {"review_id", "version", "revision_of", "session_id", "source_pdf"}
@@ -59,7 +60,7 @@ def ensure_ignored(root: Path, review: Path, target: Path) -> None:
     require(tracked.returncode == 0 and not tracked.stdout, f"Cannot save under tracked or unverified {OUTPUT}")
     ignore_file = plain(root / ".gitignore", directory=False)
     probes = [f"{OUTPUT}/"] + [path.relative_to(root).as_posix() for path in (
-        target / STATE, target / HANDOFF, review / "sources" / "probe" / "source.pdf"
+        target / STATE, target / HANDOFF, review / "sources" / "probe" / "source.pdf", review / SAVE_POLICY
     )]
 
     def is_ignored() -> bool:
@@ -133,14 +134,46 @@ def draft_markdown(body: str) -> str:
     return ARCHIVED_LINK.sub("", body.replace("\r\n", "\n"), count=1).strip() + "\n"
 
 
+def auto_save_enabled(review: Path) -> bool:
+    path = plain(review / SAVE_POLICY, directory=False)
+    if not path.exists():
+        return False
+    policy = json.loads(path.read_text(encoding="utf-8"))
+    require(isinstance(policy, dict) and isinstance(policy.get("auto_save"), bool), f"Invalid review save policy: {path}")
+    return policy["auto_save"]
+
+
+def set_auto_save(review: Path, enabled: bool) -> None:
+    if auto_save_enabled(review) == enabled:
+        return
+    with TemporaryDirectory(prefix=".saving-", dir=review) as staging:
+        draft = Path(staging) / SAVE_POLICY
+        draft.write_text(json.dumps({"auto_save": enabled}) + "\n", encoding="utf-8")
+        draft.replace(plain(review / SAVE_POLICY, directory=False))
+
+
+def pause_auto_save(workspace: Path, review_id: str) -> dict:
+    root, in_git = project_root(workspace)
+    require(bool(RUN_ID.fullmatch(review_id)), "Invalid review ID")
+    review = plain(plain(root / OUTPUT, directory=True) / review_id, directory=True)
+    version, target, _ = latest(review)
+    if auto_save_enabled(review):
+        if in_git:
+            ensure_ignored(root, review, target)
+        set_auto_save(review, False)
+    return {"review_id": review_id, "version": version, "auto_save": False}
+
+
 def save_review(workspace: Path, draft: dict, body: str, *, title: str | None = None,
-                review_id: str | None = None, source_pdf: Path | None = None, session_id: str | None = None) -> dict:
+                review_id: str | None = None, source_pdf: Path | None = None, session_id: str | None = None,
+                keep_updated: bool = False, auto_save: bool = False) -> dict:
     body = draft_markdown(body)
     validate_state(draft)
     validate_handoff(draft, body)
     root, in_git = project_root(workspace)
     output = plain(root / OUTPUT, directory=True)
     require(bool(title) != bool(review_id), "Provide a title for a new review or the ID of an existing review")
+    require(not auto_save or (review_id and not keep_updated), "Automatic save requires an existing opted-in review")
     if title:
         require(not draft.get("review_id"), "Resume the saved review using its review ID")
         slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:60].rstrip("-") or "review"
@@ -155,6 +188,8 @@ def save_review(workspace: Path, draft: dict, body: str, *, title: str | None = 
     if not title:
         require(review.is_dir(), f"Review does not exist: {review}")
         prior_version, previous_dir, previous = latest(review)
+        enabled = auto_save_enabled(review)
+        require(not auto_save or enabled, "Automatic saving is disabled for this review")
         require(draft.get("review_id") == previous.get("review_id") and draft.get("version") == previous.get("version"),
                 "Review draft is stale or belongs to a different review; reopen its latest checkpoint")
         for field in ("requests", "decisions"):
@@ -174,10 +209,11 @@ def save_review(workspace: Path, draft: dict, body: str, *, title: str | None = 
     payload = {key: value for key, value in draft.items() if key not in SAVE_FIELDS}
     source_unchanged = data is None or bool(previous_pdf and previous_pdf.name == source_pdf.name and previous_pdf.read_bytes() == data)
     unchanged = previous_dir is not None and source_unchanged and payload == {key: value for key, value in previous.items() if key not in SAVE_FIELDS}
-    if unchanged:
+    if unchanged and not (auto_save or keep_updated):
         unchanged = body == draft_markdown((previous_dir / HANDOFF).read_text(encoding="utf-8"))
     target = previous_dir if unchanged else review / f"v{version:03d}"
-    if in_git:
+    git_verified = in_git and not (auto_save and unchanged)
+    if git_verified:
         ensure_ignored(root, review, target)
     if not unchanged:
         output.mkdir(exist_ok=True)
@@ -200,26 +236,41 @@ def save_review(workspace: Path, draft: dict, body: str, *, title: str | None = 
             ready.mkdir()
             (ready / STATE).write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             (ready / HANDOFF).write_text(body, encoding="utf-8")
+            require(not auto_save or auto_save_enabled(review), "Automatic saving was paused; the draft was not saved")
             ready.rename(target)
+    if keep_updated:
+        set_auto_save(review, True)
     return {"review_id": review_id, "version": version - 1 if unchanged else version,
-            "state": str(target / STATE), "handoff": str(target / HANDOFF), "reused": bool(unchanged), "git_ignored": in_git}
+            "state": str(target / STATE), "handoff": str(target / HANDOFF), "reused": bool(unchanged),
+            "git_ignored": git_verified, "auto_save": auto_save_enabled(review)}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("draft", type=Path)
-    parser.add_argument("handoff", type=Path)
+    parser.add_argument("draft", nargs="?", type=Path)
+    parser.add_argument("handoff", nargs="?", type=Path)
     parser.add_argument("--workspace", required=True, type=Path)
     selection = parser.add_mutually_exclusive_group(required=True)
     selection.add_argument("--title")
     selection.add_argument("--review")
     parser.add_argument("--source-pdf", type=Path)
     parser.add_argument("--session-id")
+    policy = parser.add_mutually_exclusive_group()
+    policy.add_argument("--keep-updated", action="store_true", help="Save and enable future automatic checkpoints")
+    policy.add_argument("--auto-save", action="store_true", help="Save material ledger or source changes for an opted-in review")
+    policy.add_argument("--pause-auto-save", action="store_true", help="Pause future automatic checkpoints without saving a draft")
     args = parser.parse_args()
     try:
-        result = save_review(args.workspace, json.loads(args.draft.read_text(encoding="utf-8")),
-                             args.handoff.read_text(encoding="utf-8"), title=args.title, review_id=args.review,
-                             source_pdf=args.source_pdf, session_id=args.session_id)
+        if args.pause_auto_save:
+            require(args.review and not any((args.draft, args.handoff, args.source_pdf, args.session_id)),
+                    "Pausing requires only the workspace and existing review ID")
+            result = pause_auto_save(args.workspace, args.review)
+        else:
+            require(args.draft and args.handoff, "Provide a draft ledger and Markdown handoff")
+            result = save_review(args.workspace, json.loads(args.draft.read_text(encoding="utf-8")),
+                                 args.handoff.read_text(encoding="utf-8"), title=args.title, review_id=args.review,
+                                 source_pdf=args.source_pdf, session_id=args.session_id, keep_updated=args.keep_updated,
+                                 auto_save=args.auto_save)
     except (ReviewError, OSError, ValueError) as error:
         parser.exit(1, f"request-review: {error}\n")
     print(json.dumps(result, ensure_ascii=False))

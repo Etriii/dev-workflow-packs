@@ -2,6 +2,8 @@
 
 ## Unreleased collection 0.1.0
 
+- Keep short request reviews compact and let a saved review opt into automatic checkpoints after material changes.
+
 - Preserve checklist and rubric items individually in request-review, reconcile source coverage, record delegated decisions, and save ordered review checkpoints under `.request-reviews/`.
 
 - Fix project registry setup in `bug-investigation` and `change-report` when repository mappings follow the project options.

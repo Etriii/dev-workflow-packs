@@ -308,12 +308,12 @@ class ReviewStoreTests(unittest.TestCase):
         self.pdf = self.root / "requirements with spaces.pdf"
         self.pdf.write_bytes(b"%PDF-1.4\noriginal source\n")
 
-    def run_store(self, *args, draft=None):
+    def run_store(self, *args, draft=None, body=None):
         state = self.state if draft is None else draft
         draft_file = self.root / "draft.json"
         body_file = self.root / "draft.md"
         draft_file.write_text(json.dumps(state), encoding="utf-8")
-        body_file.write_text(handoff(state), encoding="utf-8")
+        body_file.write_text(handoff(state) if body is None else body, encoding="utf-8")
         return subprocess.run([sys.executable, "-B", str(SCRIPT.with_name("review_store.py")), str(draft_file),
                                str(body_file), "--workspace", str(self.root), *args], capture_output=True, text=True)
 
@@ -384,6 +384,60 @@ class ReviewStoreTests(unittest.TestCase):
         self.assertEqual(saved["revision_of"], "review-state.json")
         self.assertEqual(saved["source_pdf"], "requirements.pdf")
         self.assertEqual(json.loads(original.read_bytes()), self.state)
+
+    def test_automatic_saves_follow_one_review_and_only_capture_material_changes(self):
+        if shutil.which("git"):
+            self.git("init", "-q")
+        first = self.save("--title", "Updated review", "--keep-updated", "--source-pdf", str(self.pdf))
+        self.assertTrue(first["auto_save"])
+        first_path = Path(first["state"])
+        first_state = json.loads(first_path.read_bytes())
+        review = first_path.parent.parent
+        self.assertEqual(json.loads((review / "save-policy.json").read_bytes()), {"auto_save": True})
+        if first["git_ignored"]:
+            self.git("check-ignore", "-q", "--", (review / "save-policy.json").relative_to(self.root).as_posix())
+
+        other = self.save("--title", "Manual review")
+        self.assertFalse(other["auto_save"])
+        other_path = Path(other["state"])
+        self.assertFalse((other_path.parent.parent / "save-policy.json").exists())
+        other_state = json.loads(other_path.read_bytes())
+        denied = self.run_store("--review", other["review_id"], "--auto-save", draft=other_state)
+        self.assertIn("disabled for this review", denied.stderr)
+
+        view_only = self.run_store("--review", review.name, "--auto-save", draft=first_state,
+                                   body=handoff(first_state) + "\nPresentation note.\n")
+        self.assertEqual(view_only.returncode, 0, view_only.stderr)
+        self.assertTrue(json.loads(view_only.stdout)["reused"])
+        self.assertFalse((review / "v002").exists())
+
+        changed = deepcopy(first_state)
+        changed["decisions"][0].update(origin="selected by user", selected="2")
+        changed["decisions"][1].update(origin="selected by user", selected="2")
+        second = self.save("--review", review.name, "--auto-save", "--session-id", "fresh-chat", draft=changed)
+        self.assertEqual(second["version"], 2)
+        second_path = Path(second["state"])
+        previous = second_path.read_bytes()
+        second_state = json.loads(previous)
+        self.assertEqual(second_state["source_pdf"], first_state["source_pdf"])
+        self.assertIn("stale", self.run_store("--review", review.name, "--auto-save", draft=changed).stderr)
+
+        pause = subprocess.run([sys.executable, "-B", str(SCRIPT.with_name("review_store.py")), "--workspace",
+                                str(self.root), "--review", review.name, "--pause-auto-save"],
+                               capture_output=True, text=True)
+        self.assertEqual(pause.returncode, 0, pause.stderr)
+        self.assertFalse(json.loads(pause.stdout)["auto_save"])
+        self.assertEqual(second_path.read_bytes(), previous)
+        self.assertFalse((review / "v003").exists())
+        self.assertIn("disabled for this review", self.run_store("--review", review.name, "--auto-save", draft=second_state).stderr)
+
+        manual = self.save("--review", review.name, draft=second_state)
+        self.assertTrue(manual["reused"])
+        self.assertFalse(manual["auto_save"])
+        resumed = self.save("--review", review.name, "--keep-updated", draft=second_state)
+        self.assertEqual(resumed["version"], 2)
+        self.assertTrue(resumed["reused"])
+        self.assertTrue(resumed["auto_save"])
 
     @unittest.skipUnless(shutil.which("git"), "Git is needed to detect tracked output")
     def test_tracked_generated_directory_and_invalid_ids_are_refused(self):
