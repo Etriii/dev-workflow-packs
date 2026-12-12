@@ -2,6 +2,16 @@
 
 Use this reference to author later execution and integration prompts. Planning creates instructions and proposed decisions only; never run application tests or repair application code while planning. A later invocation authorizes the selected task's implementation and checks, never every task in the package. Apply [verification ownership](verification.md) to new plans; existing packages retain their saved prerequisites, authority and gates.
 
+## Include assigned skills in copyable prompts
+
+Name the applicable saved skills with the execution host's invocation syntax. Each separately copyable task, recovery, or integration request includes Caveman when the saved selection includes it, even when it also points to shared instructions. Use `$caveman` for Codex or `/caveman` for Claude Code. Tell the executor to use it for chat only if available in that session. Keep explanations, results, errors, limitations and next actions informative, and write full prompts, evidence and commit drafts. Continue in plain language when Caveman is unavailable. Follow the same rule for copyable execution requests in Suggested next prompt. Never invoke implementation-plan from an execution request.
+
+An unavailable optional skill does not block execution. An unavailable or conflicting required skill leaves only its dependent work pending.
+
+### Graphify during execution
+
+When a task changes indexed source and a later task needs an updated local graph, name the graph, its refresh owner and when to refresh in the prompt. Use the installed version's existing incremental workflow after the relevant source changes. For parallel work sharing one graph, refresh once on the integration checkout after combining the changes. If a repository workflow already refreshes it, verify that result. Keep config changes within the selected task's explicit scope. Graph installation, new hooks, remote indexing, full rebuilds and tracked generated output require their own scope. Record any skipped or failed refresh and use direct source inspection for remaining checks. A missing optional graph leaves the implementation and its normal verification available.
+
 ## Establish the execution baseline before edits
 
 Inspect live source/Git, dependencies, environment, contracts and prerequisite evidence. Before application edits, establish the smallest useful baseline for the selected behavior and affected integrations. Name the commands, relevant source revision or bounded dirty diff, dependency/lockfile identity, meaningful environment/service configuration, contract versions, results and limits. Reuse recorded proof only when those relevant identities still match; label it historical/reused, not newly executed. Recheck affected proof after drift without rerunning unrelated suites. When comparison is needed, use an isolated baseline or equivalent safe reproduction; preserve unrelated work and isolate mutable fixtures/services.

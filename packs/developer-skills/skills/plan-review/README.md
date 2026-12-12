@@ -125,7 +125,7 @@ Replace `<request-review-run>` with the actual saved handoff folder. A review in
 1. Use `$request-review` to settle informal feedback or a requirements PDF. If a later session will do the planning, save its full `reviewed-requirements.md` handoff.
 2. Use `$plan-review "<request-review-run>/reviewed-requirements.md"` to assess whether the proposed solutions address each request and are ready for implementation planning. If a complete draft plan already exists, review that instead; the report also checks phase coverage and order.
 3. Use `$plan-review --summary` after the review for copyable client communication. Send it yourself and record any client decisions. The summary does not carry all source evidence needed for planning.
-4. When the reviewed scope is settled, give the full request-review handoff and plan-review findings to `$implementation-plan`, which asks its own phase-sizing and output questions. A separate later request is needed to implement a selected phase. `$change-report` explains completed implementation after development; it does not approve the proposal.
+4. When the reviewed scope is settled, give `$implementation-plan` the full requirements and review findings, including dependencies, accepted phase boundaries and material choices still open. If no split was reviewed, the default Balanced profile recommends a count and gives its rationale. It asks about sizing only for material choices. A separate later request is needed to implement a selected phase. `$change-report` explains completed implementation after development; it does not approve the proposal.
 
 None of these steps runs automatically. Client approval of the summary confirms only the stated scope and decisions; it does not authorize code changes or publication.
 

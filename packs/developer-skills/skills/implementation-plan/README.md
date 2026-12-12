@@ -26,13 +26,13 @@ It honors an existing chat/package selection, otherwise asks which output to pre
 
 | Selection | Behavior |
 |---|---|
-| No profile option on new work | Balanced; smallest coherent split, no mandatory task-count questionnaire. Routine reversible choices follow evidence. |
+| No profile option on new work | Balanced shows the smallest coherent phase count and a brief reason before saving or presenting the plan. It asks about sizing only for material scope, dependency or cap choices. |
 | --balanced | Explicitly select the compact multi-task contract, including when revising another profile. |
 | --detailed | Existing detailed contract: eleven shared documents, original plan and standalone prompts; confirms Compact, Balanced or Custom maximum sizing before output. |
 | --light | One coherent task, PLAN.md containing specification, execution, tracking and detailed commit drafts. No sizing question; incompatible with parallel modes except off. |
 | --max-phases N | Positive hard cap, including necessary integration; not a requested count. An impossible cap/scope needs resolution, not hidden subphases. |
-| --skills a,b | Selected installed skills for later prompts. Read them during planning; do not invoke or install them. |
-| --skills-mode auto or all | Auto routes relevant skills; all routes every selected skill without expanding task scope. Missing/conflicting required skills leave only affected work pending. |
+| --skills a,b | Explicit skill selections for later prompts. In auto mode, new plans also discover other relevant skills. In all mode, this supplies the set routed to every phase. |
+| --skills-mode auto or all | Auto is the built-in default and matches available skills to individual phases. All applies selected skills to every phase within its scope. Both include Caveman by default when available. Missing or conflicting required skills leave only affected work pending. |
 | --commits off or scoped | Off leaves changes and drafts; scoped permits verified owned local commits when the selected task is invoked. |
 | --auto-commit | Records auto: the later selected task must commit verified owned changes without another commit question. Conflicts with every --commits value. |
 | --test-scope focused or full | Focused covers changed behavior and affected integrations; full adds configured suites for changed components. Repository gates still apply. An explicitly requested complete named suite selects full for that suite. |
@@ -40,6 +40,40 @@ It honors an existing chat/package selection, otherwise asks which output to pre
 Profile options conflict with each other. Unknown options, invalid values, missing files, unsafe paths and cross-project revisions fail before writes. No run, --auto or unattended all-task executor exists.
 
 Optional user settings live in ~/.config/implementation-plan/config.json (Windows: beneath the user profile). The [template](assets/config.json) requires schema_version=1 and complete defaults_at_setup/current objects containing only commits, test_scope and skills_mode. New work uses current; missing config means off/focused/auto. Invalid config stops writes. Explicit options override it; setup defaults remain historical. Profile and parallel defaults are not new global config keys. Before planning, the skill discloses effective policies and changes from setup defaults. Existing revisions inherit their saved choices; config edits do not silently change them.
+
+### Skill discovery and handoff
+
+For a new plan in auto mode, the planner reads the current agent's available skill list and relevant skill instructions. It uses the smallest useful set for each phase. A phase may need no specialist skill. Planning reads those instructions without running or installing the execution skills. Optional skills may be skipped when unavailable or unsuitable.
+
+The package creation handoff lists every phase with its assigned skills and brief reasons. When a skill is assigned, it includes a copyable removal request for the saved package. To remove Caveman, for example, replace the placeholder with the exact package path:
+
+~~~text
+$implementation-plan skills "<package-path>" --remove caveman
+~~~
+
+This creates a new revision with updated assignments and prompts. Future revisions inherit that selection, including removals. Use the [skills operation](#inspect-revise-and-resume) to add a skill back or change routing. You can also ask to omit Caveman in the original creation request.
+
+When selected, Caveman appears in copyable task, recovery and merge prompts using the target agent's syntax. It keeps execution chat concise while preserving what changed, why, verification results, failures, limitations and the next action. Saved prompts, evidence and commit drafts stay detailed. If Caveman is missing in the execution session, the agent continues in plain language.
+
+### Optional Graphify discovery
+
+For cross-module planning, an existing, usable local graph can help locate relevant source. The planner can read its output or issue a local query with query logging disabled when supported. It confirms findings against current source, config and tests. A missing or stale graph falls back to ordinary inspection. You can control its use in the same creation request:
+
+~~~text
+$implementation-plan create "Trace the checkout and fulfillment changes. If a current local Graphify graph is available, use it for discovery." --project "<project-path>"
+~~~
+
+To skip it, ask to leave Graphify out. Planning leaves graph files, settings and hooks untouched. When a later task changes indexed source and another task needs a fresh graph, the plan can assign an incremental refresh to that task or to the integration owner for a shared graph. Graphify config changes require explicit task scope. Execution records refresh results and falls back to source inspection if needed. See the [execution rules](references/execution.md#graphify-during-execution) and the [Graphify command documentation](https://github.com/graphify-labs/graphify#common-commands).
+
+### Optional Codex goal for package creation
+
+If your Codex host supports [Goals](https://developers.openai.com/cookbook/examples/codex/using_goals_in_codex), you can explicitly use one for a large, multi-source planning job. Enter it in Codex chat with the actual source and project paths:
+
+~~~text
+/goal Use $implementation-plan to create a Balanced package from "<reviewed-source>" in "<project-path>". Save the package, verify requirement coverage and dependencies, and run its package check. Report material blockers before marking it ready. Stop at the planning handoff.
+~~~
+
+The goal uses the same planning prerequisites, writes and checks. Resume against the same identified draft if a blocker is resolved. The goal ends at package verification. Executing any task still requires a separate request.
 
 ## Balanced package
 
@@ -176,7 +210,7 @@ $implementation-plan help
 
 Status without a path lists recognized project packages; it does not choose one for mutation. With a path it reports recorded current states and dependency eligibility, always requiring live preflight before starting. --history includes the saved ledger, not every log. Check reports structural errors and requires manual semantic review. Prompt displays only the named ready Pxx/Mxx. Unknown IDs, drafts or validation errors prevent execution-prompt retrieval. Help and unchanged skills/status/check/prompt requests are read-only.
 
-Revise and changing skills requests create a new revision, retaining prior content/evidence and inherited policies except explicit changes. Skills changes only selection/assignment. A different --project, add/remove overlap or conflicting profile/commit flags is invalid. A profile conversion preserves all retained requirements and valid proof. Ordinary current-state, decision-outcome and commit updates do not generate new revisions. Resume the identified unfinished run; never guess the latest or replace it with an empty package.
+Revise and changing skills requests create a new revision, retaining prior content/evidence and inherited policies except explicit changes. Skills changes update selection, assignments and the affected prompts. Changing routing mode uses the saved selection plus any requested additions/removals. A different --project, add/remove overlap or conflicting profile/commit flags is invalid. A profile conversion preserves all retained requirements and valid proof. Ordinary current-state, decision-outcome and commit updates do not generate new revisions. Resume the identified unfinished run; never guess the latest or replace it with an empty package.
 
 ## Terminal helper
 
@@ -188,7 +222,7 @@ Reserve a Balanced draft (writes metadata/supplied snapshots and may add the roo
 python -B '<installed-skill-dir>/scripts/package_store.py' start --project '<project-path>' --feature '<feature-name>' --phase-count 2
 ~~~
 
-The exact chosen count replaces 2. Helper start additionally supports --max-phases N, --skills a,b, --skills-mode auto|all, --commits off|scoped|auto, --test-scope focused|full, --previous <package>, --source-plan <Markdown> or --source-document <PDF>, --profile balanced|detailed|light and --parallel-ready[=off|analysis|worktree]. Sources conflict. Chat --balanced/--detailed/--light map to helper --profile; chat --auto-commit maps to helper --commits auto. Do not transfer flags between interfaces. Invalid options/config, missing Git for explicit worktrees and unsafe storage stop before writes. No helper dry-run, task executor or merge executor exists.
+The exact chosen count replaces 2. Helper start additionally supports --max-phases N, --skills a,b, --skills-mode auto|all, --commits off|scoped|auto, --test-scope focused|full, --previous <package>, --source-plan <Markdown> or --source-document <PDF>, --profile balanced|detailed|light and --parallel-ready[=off|analysis|worktree]. Sources conflict. Chat --balanced/--detailed/--light map to helper --profile; chat --auto-commit maps to helper --commits auto. The helper records the list supplied by the planner or inherits the previous list. Skill discovery happens in agent chat. Do not transfer flags between interfaces. Invalid options/config, missing Git for explicit worktrees and unsafe storage stop before writes. No helper dry-run, task executor or merge executor exists.
 
 Read-only terminal commands:
 
