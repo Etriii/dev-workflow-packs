@@ -3,6 +3,7 @@
 from copy import deepcopy
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -298,6 +299,13 @@ class ReviewStateTests(unittest.TestCase):
             with self.subTest(tokens=tokens), self.assertRaises(review_state.ReviewError):
                 review_state.parse_request(tokens)
 
+    def test_file_mode_requires_a_follow_up_without_other_flags(self):
+        self.assertEqual(review_state.parse_request(["--file"]), {"mode": "file", "source": None})
+        self.assertEqual(review_state.parse_request(["--", "--file"])["mode"], "file")
+        for other in ("--file", "--summary", "--client", "--detailed", "requirements.pdf"):
+            with self.subTest(other=other), self.assertRaisesRegex(review_state.ReviewError, "use it by itself"):
+                review_state.parse_request([other, "--file"])
+
 
 class ReviewStoreTests(unittest.TestCase):
     def setUp(self):
@@ -451,6 +459,77 @@ class ReviewStoreTests(unittest.TestCase):
         self.assertIn("tracked or unverified", result.stderr)
         self.assertFalse((self.root / ".gitignore").exists())
         self.assertIn("Invalid review ID", self.run_store("--review", "../outside").stderr)
+
+
+class ReviewExportTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+
+    def run_export(self, *args, env=None):
+        return subprocess.run([sys.executable, "-B", str(SCRIPT.with_name("review_export.py")), "--workspace",
+                               str(self.root), *args], capture_output=True, text=True, env=env)
+
+    def export(self, *args, env=None):
+        result = self.run_export(*args, env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def test_markdown_export_preserves_long_render_exactly_and_reuses_path(self):
+        if shutil.which("git"):
+            subprocess.run(["git", "-C", str(self.root), "init", "-q"], check=True)
+        original = self.root / "displayed.md"
+        body = ("# Revisión\r\n\r\n" + "| REQ-01 | Example |  \r\n" * 1800 + "\r\n## Questions and answers").encode("utf-8")
+        original.write_bytes(body)
+        result = self.export("--markdown", str(original))
+        exported = Path(result["file"])
+        self.assertEqual(exported.name, "review.md")
+        self.assertEqual(exported.read_bytes(), body)
+        self.assertEqual(self.export("--markdown", str(original))["file"], result["file"])
+        self.assertEqual(list((self.root / ".request-reviews").iterdir()), [self.root / ".request-reviews/exports"])
+        if shutil.which("git"):
+            self.assertTrue(result["git_ignored"])
+            subprocess.run(["git", "-C", str(self.root), "check-ignore", "-q", "--",
+                            exported.relative_to(self.root).as_posix()], check=True)
+
+    def test_codex_reads_selected_completed_parts_without_reconstructing_them(self):
+        thread = "80a675fc-4dda-4186-8fb6-6e1ac7e2d1c3"
+        codex = self.root / "codex"
+        transcripts = codex / "sessions/2026/12/13"
+        transcripts.mkdir(parents=True)
+        events = []
+
+        def record(event_type, **payload):
+            events.append(json.dumps({"type": event_type, "payload": payload}))
+
+        def reply(turn, text, *, complete=True, hidden=""):
+            record("event_msg", type="task_started", turn_id=turn)
+            record("response_item", type="message", role="assistant", phase="commentary", content=[{"text": "progress"}])
+            record("response_item", type="message", role="assistant", phase="final_answer", content=[{"text": text + hidden}])
+            if complete:
+                record("event_msg", type="task_complete", turn_id=turn, last_agent_message=text)
+
+        first = "# Checklist — item coverage\n\n`I.1 / box 1`  "
+        second = "## Questions and answers\n\nQ-01 remains pending."
+        reply("first", first)
+        reply("unrelated", "Answer to an intervening question")
+        reply("second", second, hidden="<oai-mem-citation>hidden runtime metadata</oai-mem-citation>")
+        reply("unexpected-part", "Only a prefix", hidden=" of a different final reply.")
+        reply("still-streaming", "Unfinished text", complete=False)
+        (transcripts / f"rollout-example-{thread}.jsonl").write_text("\n".join(events) + "\n{", encoding="utf-8")
+        env = {**os.environ, "CODEX_HOME": str(codex), "CODEX_THREAD_ID": thread}
+        latest = self.run_export("--latest-codex-view", env=env)
+        self.assertNotEqual(latest.returncode, 0)
+        self.assertIn("Exact Markdown is unavailable", latest.stderr)
+        exported = self.export("--codex-turn", "second", env=env)
+        self.assertEqual(Path(exported["file"]).read_bytes(), second.encode("utf-8"))
+        parts = self.export("--codex-turn", "first", "--codex-turn", "second", env=env)
+        self.assertEqual(parts["parts"], 2)
+        self.assertEqual(Path(parts["file"]).read_bytes(), f"{first}\n\n{second}".encode("utf-8"))
+        missing = self.run_export("--codex-turn", "first", "--codex-turn", "still-streaming", env=env)
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn("completed Codex turn", missing.stderr)
 
 
 if __name__ == "__main__":

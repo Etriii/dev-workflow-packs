@@ -58,6 +58,18 @@ Detailed keeps the same overview columns, categories, IDs and original quotation
 
 Summary reuses recorded state. State intended behavior by familiar category and page/route/access, keeping restrictions and dependencies that affect scope. Retain each request ID and its source citation; when the original quotation is omitted, place the citation immediately after the request description, including the physical PDF page. Briefly list applied defaults and unresolved factual blockers. Omit file tables, inspected code lines, logs and investigation history; retain presented options in the final Q&A but omit other rejected alternatives. Natural filters retain IDs and excluded history in state. If excluding one request breaks an included dependency, explain that consequence rather than silently dropping the dependency. State when summary evidence is from a prior review and may be stale; do not silently reassess code.
 
+## Next-step suggestions
+
+After verification and notes in an ordinary, detailed or summary chat report, give a short, copyable next step before **Requests by change type** and **Questions and answers**. Suggest `--file` first to save the exact Markdown the user sees. Show the suggestion once per report, on the last displayed part when the report spans replies. Keep internal prompts out of client-facing views and saved planning handoffs. An exact export preserves the source chat report as displayed, including any suggestions it contained.
+
+When the full reviewed requirements are identifiable and a solution or readiness assessment would help, also offer the prompt below. In Claude Code use `/plan-review`. In a fresh session with a complete saved handoff, supply the actual `reviewed-requirements.md` path. Use full reviewed requirements even if the displayed view was condensed. If missing scope prevents useful assessment, keep the required clarification in the Q&A and leave plan-review for later.
+
+```text
+$plan-review Assess the reviewed requirements above against the application before implementation planning.
+```
+
+Both suggestions are choices for the user. A normal review stops after reporting. The export and plan-review each start only when the user requests that action.
+
 ## Change-type index
 
 In ordinary default, detailed, summary and saved full reviews, add **Requests by change type** near the bottom, after request details, verification and notes, immediately before **Questions and answers**. Use exactly three columns: `Additions | Revisions | Removals`. Cells contain request IDs only, or `—` when that row has no request in the column. Keep the main requests in their original order; this is a navigation index, not a new priority, execution order or readiness assessment. Client output keeps its separate block layout unless the index is explicitly requested there.

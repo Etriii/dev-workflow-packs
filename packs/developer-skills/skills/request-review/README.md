@@ -114,6 +114,10 @@ $request-review --client
 $request-review --client --detailed
 ```
 
+```text
+$request-review --file
+```
+
 Use `/request-review` with the same arguments in Claude Code. Existing accessible `.md` and `.txt` requirements are also accepted for new reviews; attached PDFs work when the host exposes them. A PDF plus additional chat instructions is one review, with both sources mapped. The agent inventories all relevant PDF pages and uses available text extraction, rendering, visual inspection or OCR; unreadable passages remain blockers. `--detailed` changes the report depth only. `--summary` uses an identified recorded review, applies eligible unanswered defaults and does not reassess code. `--client` and `--client --detailed` reuse recorded scope, evidence and answers without investigating again or applying new defaults. If no review or several plausible reviews exist, the agent asks for one or which one. Presentation/depth persists on natural follow-ups until changed; “show the details” in client mode retains client wording. Explicit `--client` selects the ordinary client view, `--client --detailed` selects its detailed view, and `--summary` selects the scope summary. The two client flags work in either order. To review a new document, use the ordinary document invocation first, then request client output.
 
 The review reads application code, guards/policies, tests, configuration and safe local evidence as relevant. It verifies routes, roles and current behavior rather than trusting page names. Ordinary default output is grouped by application area, each beginning with a four-column table: `ID — Request summary | Original request — verbatim | Finding | Recommendation / readiness`. In the original-request cell, every PDF quotation is immediately followed by its filename and physical page: `“Exact source wording.” — requirements.pdf, page 6`. Ordinary default, detailed and saved full reviews use the same placement; client output has its own block layout below. Request headings contain the ID and English summary; application routes appear in page/access details. A differing printed page label is recorded separately. Merged requests retain each original passage with its own source/page citation. Chat quotations end with `— chat feedback`; Markdown/text quotations identify their filename and an inspected section or line when available. An unknown PDF page is explicitly marked `Source page not verified`. Quotations keep their original language; excerpts and omissions are marked, material conditions are retained, and unavailable wording or pages are never invented.
@@ -321,6 +325,101 @@ Stop automatically saving this review.
 ```
 
 Pausing preserves the saved versions and leaves the current conversation available. To opt in again, repeat “Save this review and keep it updated.” The review's separate policy records the preference without adding a version by itself. A failed automatic save is reported with the last saved version. The [automatic-save rules](references/state-and-handoff.md#automatic-checkpoints) describe resume and failure behavior.
+
+### Export the review exactly as shown
+
+After the review appears in chat, send this by itself:
+
+```text
+--file
+```
+
+`$request-review --file` and `/request-review --file` do the same thing. Request the detailed, summary, filtered, or client view first if you want that exact presentation. `--file` takes no other flags or new document. The agent uses Python 3.11+ and the original Markdown from the displayed reply, or all displayed parts of the same review in order. Even a long review keeps the wording and scope you saw. Git is required in a Git checkout to verify the ignored destination. If original Markdown is unavailable, supply the exact Markdown to continue the export.
+
+The command returns a link to `.request-reviews/exports/<content-id>/review.md` in the target application. Identical exports reuse the same file. Export stops there. Use “Save this review” for a resumable planning handoff or “Save this review and keep it updated” for automatic checkpoints. See [export rules](references/state-and-handoff.md#export-the-displayed-review) for continued views and exact source requirements.
+
+### Choose the next step after a review
+
+Ordinary, detailed and summary chat reports suggest `--file` first. When a solution and readiness review would help, they also show this copyable agent-chat prompt:
+
+```text
+$plan-review Assess the reviewed requirements above against the application before implementation planning.
+```
+
+Choose either action yourself. For `plan-review`, install the skill separately and use `/plan-review` in Claude Code. In the same chat it reuses the full reviewed requirements, evidence and decisions. In a fresh chat, give it the full `reviewed-requirements.md` handoff. The assessment covers proposed solutions, dependencies and readiness and stops before planning or implementation. If the scope still needs clarification, the request review keeps that clarification in the closing Q&A. See the [suggestion rules](references/review-workflow.md#next-step-suggestions).
+
+#### Sample input and outputs
+
+This example uses a fictional notification inbox. Send the request from the application workspace.
+
+```text
+$request-review
+Signed-in customers should be able to mark their own notifications as unread.
+```
+
+**Example review output**
+
+```markdown
+## Notifications
+
+| ID — Request summary | Original request — verbatim | Finding | Recommendation / readiness |
+|---|---|---|---|
+| REQ-01 — Mark a notification as unread | “Signed-in customers should be able to mark their own notifications as unread.” — chat feedback | The inbox can mark notifications as read. The reviewed source has no action to restore unread status. | Add a recipient-only action and update the unread count. Ready for a solution and readiness review. |
+
+**Access** Signed-in customers can change only their own notifications.
+**Verification** Inbox source inspected. Live behavior unverified.
+
+**Save the displayed review** with `--file`.
+**Assess the proposed approach** with `$plan-review Assess the reviewed requirements above against the application before implementation planning.`
+
+## Requests by change type
+
+| Additions | Revisions | Removals |
+|---|---|---|
+| REQ-01 | — | — |
+
+## Questions and answers
+
+No questions are open.
+```
+
+**File follow-up input**
+
+```text
+--file
+```
+
+**Example reply**
+
+```markdown
+Saved the displayed review to [review.md](.request-reviews/exports/30c1aa34c848a74a/review.md).
+```
+
+Opening the file shows the review output above, including the suggested actions and final Q&A. The file path contains the exported content's ID.
+
+**Plan review follow-up input**
+
+```text
+$plan-review Assess the reviewed requirements above against the application before implementation planning.
+```
+
+**Example plan review output**
+
+```markdown
+## Notifications
+
+### REQ-01 — Mark a notification as unread
+
+- **Request** A signed-in customer can mark their own notification as unread.
+- **Current finding** Existing inbox behavior supports marking a notification as read.
+- **Proposed solution** Add an unread action that uses the existing recipient access check.
+- **Work to plan** Update the notification state and badge count. Verify the unread state survives reload and another customer cannot change it.
+- **Expected benefit** Customers can flag notifications to revisit.
+
+## Overall summary
+
+Ready for implementation planning. Phase assignment is pending implementation-plan.
+```
 
 For a client-facing solution and readiness review before planning, optionally point `plan-review` at the full saved Markdown in a new session:
 

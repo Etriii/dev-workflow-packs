@@ -55,6 +55,10 @@ def parse_request(tokens: list[str]) -> dict:
         tokens = tokens[1:]
     if tokens == ["help"]:
         return {"mode": "help", "source": None}
+    if "--file" in tokens:
+        if tokens != ["--file"]:
+            raise ReviewError("--file is a follow-up for a displayed review; use it by itself")
+        return {"mode": "file", "source": None}
     detailed = summary = client = False
     positional = []
     for token in tokens:

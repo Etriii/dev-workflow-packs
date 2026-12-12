@@ -2,6 +2,8 @@
 
 ## Unreleased collection 0.1.0
 
+- Export the exact displayed request review as Markdown with `--file`, including reviews shown in multiple replies. Suggest the export and an optional plan review after the report.
+
 - Keep short request reviews compact and let a saved review opt into automatic checkpoints after material changes.
 
 - Preserve checklist and rubric items individually in request-review, reconcile source coverage, record delegated decisions, and save ordered review checkpoints under `.request-reviews/`.

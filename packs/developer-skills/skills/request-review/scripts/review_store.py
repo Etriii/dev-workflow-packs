@@ -55,13 +55,11 @@ def project_root(workspace: Path) -> tuple[Path, bool]:
     return root, False
 
 
-def ensure_ignored(root: Path, review: Path, target: Path) -> None:
+def ensure_ignored(root: Path, *paths: Path) -> None:
     tracked = git(root, "ls-files", "-z", "--", OUTPUT)
     require(tracked.returncode == 0 and not tracked.stdout, f"Cannot save under tracked or unverified {OUTPUT}")
     ignore_file = plain(root / ".gitignore", directory=False)
-    probes = [f"{OUTPUT}/"] + [path.relative_to(root).as_posix() for path in (
-        target / STATE, target / HANDOFF, review / "sources" / "probe" / "source.pdf", review / SAVE_POLICY
-    )]
+    probes = [f"{OUTPUT}/"] + [path.relative_to(root).as_posix() for path in paths]
 
     def is_ignored() -> bool:
         results = [git(root, "check-ignore", "-q", "--", probe).returncode for probe in probes]
@@ -78,6 +76,10 @@ def ensure_ignored(root: Path, review: Path, target: Path) -> None:
         require(stream.read() == before, ".gitignore changed during review save; retry")
         stream.write(addition + b"/.request-reviews/" + newline)
     require(is_ignored(), "Git did not confirm review exclusion")
+
+
+def ensure_review_ignored(root: Path, review: Path, target: Path) -> None:
+    ensure_ignored(root, target / STATE, target / HANDOFF, review / "sources" / "probe" / "source.pdf", review / SAVE_POLICY)
 
 
 def latest(review: Path) -> tuple[int, Path, dict]:
@@ -159,7 +161,7 @@ def pause_auto_save(workspace: Path, review_id: str) -> dict:
     version, target, _ = latest(review)
     if auto_save_enabled(review):
         if in_git:
-            ensure_ignored(root, review, target)
+            ensure_review_ignored(root, review, target)
         set_auto_save(review, False)
     return {"review_id": review_id, "version": version, "auto_save": False}
 
@@ -214,7 +216,7 @@ def save_review(workspace: Path, draft: dict, body: str, *, title: str | None = 
     target = previous_dir if unchanged else review / f"v{version:03d}"
     git_verified = in_git and not (auto_save and unchanged)
     if git_verified:
-        ensure_ignored(root, review, target)
+        ensure_review_ignored(root, review, target)
     if not unchanged:
         output.mkdir(exist_ok=True)
         if title:
