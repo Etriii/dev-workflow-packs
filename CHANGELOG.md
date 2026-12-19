@@ -4,7 +4,9 @@
 
 - Require authorized report-job cancellation, measured percentage progress, safe worker checkpoints and cancellation/publication race protection. Include a scoped upgrade prompt for previously built reporting systems.
 
-- Standardize the report picker on shared dates, categorized checkboxes, and inline expandable descriptions and filters. Open a separate chart summary from the bottom of the picker and place generation at the bottom of that preview. Show the saved filter selections on Generated Reports.
+- Standardize the report picker on shared dates, categorized checkboxes, inline expandable descriptions and filters, and an expandable chart summary directly below the picker. Keep selections intact, block generation of stale previews and place generation at the bottom of the expanded preview. Show the saved filter selections on Generated Reports.
+
+- Adopt BALE-inspired section and Excel-column choices with useful detailed defaults, mandatory summary and reconciliation fields, and saved effective selections. Verify readable PDF and workbook layouts with large selections and provide a scoped upgrade prompt for existing report previews.
 
 - Default report exports to a 12 pt, tables-first PDF with numbered contents and per-report filters, plus a Summary-first Excel workbook. Keep consistent report and row ordering and confirm undecided adoption or removal choices on existing reports.
 
