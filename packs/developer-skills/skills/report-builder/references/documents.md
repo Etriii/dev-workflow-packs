@@ -20,6 +20,10 @@ Use charts in the interactive preview when they help readers interpret the data.
 
 The default PDF uses tables. When the user selects PDF charts, render static assets with the application's supported renderer. Use the same labels, values, units, and colors as the preview for the same inputs and data cutoff. Keep axis labels and legends readable at print size and keep charts with their legends. Check grayscale output and page breaks. Match chart values to the workbook's summary and supporting records from the same export snapshot.
 
+## PDF page format
+
+Set the report renderer and its templates to A4 portrait (210 mm wide × 297 mm high) for every page, including cover, contents, filters, charts, record sections, appendices and continuations. Keep the same page size and orientation when the renderer starts a new section or adds pages. Fit content within the usable width after margins and reserve room for running headers and footers. Apply approved layouts within that page format. If a prescribed form requires different dimensions or orientation, identify the conflict and the separate form requirement before building it into the report.
+
 ## Summary PDF
 
 ### Page 1 · Centered cover
@@ -42,17 +46,17 @@ Use bold group headings, consistent spacing and a subtle rule or tinted heading 
 
 Begin the summary on the next fresh page. Show headline totals, grouped status counts, and concise tables for useful breakdowns. Append the checked reports in their documented order. Keep units, date cutoffs, short metric notes and relevant exceptions or reconciliation visible. Point to the workbook evidence behind the figures. Keep individual records in Excel by default. Add reading notes where readers need definitions, exclusions, denominators or limitations, and make the companion workbook reference easy to find.
 
-Use 12 pt throughout the default PDF, including the cover, headings, table text, legends and footers. Use weight, spacing and a light accent for hierarchy. Reuse the application's readable typeface if available to the renderer, or embed a sans-serif with the required glyphs. Wrap long labels, adjust layout or add a page before shrinking type. Honor an explicitly prescribed form or approved alternate layout.
+Use 12 pt throughout the default PDF, including the cover, headings, table text, legends and footers. Use weight, spacing and a light accent for hierarchy. Reuse the application's readable typeface if available to the renderer, or embed a sans-serif with the required glyphs. Wrap long labels, adjust layout or add a page before shrinking type.
 
 Use the renderer's own pagination facilities or a verified multi-pass layout. Recalculate contents after layout changes. Add useful running headers and Page N of M footers with report identity and generation time on interior pages.
 
-Use readable tables with repeated headings and subtle separators where a breakdown spans pages. Keep labels with their values, avoid clipped content and accidental blank pages, and preserve Unicode and currency glyphs. Lay out multiple selected reports and wide breakdowns using the actual usable page width and height, including header/footer space. Wrap long values, allow rows to grow, keep headings with the next content block, and continue tables across pages with repeated headings. Use landscape pages or split wide tables into labelled groups with the shared row identity when needed. Preserve all selected content and 12 pt readability. Keep legends, captions and totals with their related content wherever possible. Inspect every page of representative large-selection PDFs for overlapping elements, clipped rows, collisions with page furniture and incorrect page references. Fix layout defects before acceptance.
+Use readable tables with repeated headings and subtle separators where a breakdown spans pages. Keep labels with their values, avoid clipped content and accidental blank pages, and preserve Unicode and currency glyphs. Wrap long values, allow rows to grow, keep headings with the next content block, and continue tables across pages with repeated headings. Split tables that exceed the usable portrait width into labelled groups with the shared row identity in each group. Preserve all selected content and 12 pt readability. Keep legends, captions and totals with their related content wherever possible. Inspect every page of representative large-selection PDFs for overlapping elements, clipped rows, collisions with page furniture and incorrect page references. Fix layout defects before acceptance.
 
 Use labelled status/type pills or tinted cells and restrained indicators for figures. Reuse the same semantic palette on screen, in PDF, and in Excel. Distinguish categorical types without assigning success or failure to them. Maintain contrast and readable labels in grayscale and accommodate long labels by wrapping or allowing more space.
 
 ## Record-level PDF when required
 
-Include record sections when the accepted specification calls for a standalone print, audit, or other record-level document. Apply the standard front matter to full reports where it fits their requirements. Use readable tables with repeated headings, record cards, selected columns, or landscape pages where appropriate. Any row cap must say `Showing X of Y` and explain how authorized readers can obtain the remaining records. Full-population summaries remain uncapped. Preserve prescribed forms and existing record-level outputs whose callers depend on them. Receipts, tickets and certificates keep their own document requirements.
+Include record sections when the accepted specification calls for a standalone print, audit, or other record-level document. Apply the standard front matter to full reports where it fits their requirements. Use readable tables with repeated headings, grouped columns or stacked record cards sized for A4 portrait. Any row cap must say `Showing X of Y` and explain how authorized readers can obtain the remaining records. Full-population summaries remain uncapped. Preserve separate prescribed forms and existing record-level outputs outside the selected scope. Receipts, tickets and certificates keep their own document requirements.
 
 ## Actual Excel workbook
 

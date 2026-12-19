@@ -57,6 +57,7 @@ Generate representative permitted fixtures with empty results, many sections, lo
 
 Render the actual PDF and compare its front matter with the planned or approved layout. Open the cover, contents and Filters Applied at normal viewing size and inspect them as pages.
 
+- Page format. Read the page dimensions and effective rotation for every page in the generated PDF. Confirm an effective width of 210 mm and height of 297 mm, allowing normal renderer rounding. Include continuations, charts, appendices and record-level pages where present.
 - Cover. Verify visibly centered identity, title and metadata groups, a clear title hierarchy, comfortable spacing and long titles wrapping inside the margins. Check the actual logo and its aspect ratio when available and a balanced text-only cover when absent.
 - Contents. Confirm page two starts with the contents. Verify hierarchy and indentation, dotted leaders and page-number alignment with both short and wrapped titles. Check page numbers against rendered headings and follow internal links where supported. Include a contents overflow case where practical.
 - Filters Applied. Confirm it starts on the first fresh page after the contents. Check that the shared dates and scope appear once and that named report groups, filter rows and content selections are visually distinct. Exercise unrestricted defaults, same-named filters with differing values, long multi-select values and a continued group. Match each value to the saved effective filters for its report.
@@ -64,7 +65,7 @@ Render the actual PDF and compare its front matter with the planned or approved 
 
 Render default and maximum practical section selections with long labels, wide breakdowns and multi-page tables. Confirm one run contains exactly the effective selected and required sections in the documented order. Inspect every page for collisions between content, margins, headers, footers, charts and legends, verifying complete values and readable continuation layouts.
 
-Compare summary and breakdown table values with the preview and workbook evidence using the same data. For approved PDF charts, also compare chart values, units and legend mappings and check that chart and legend stay together. Review each page for collisions, clipped text, broken glyphs, awkward pagination, blank pages and incorrect orientation. Verify legibility in grayscale and with long names. Text extraction and HTML-template assertions help content checks but do not prove visual layout. Missing rendering capability remains an explicit visual verification gap.
+Compare summary and breakdown table values with the preview and workbook evidence using the same data. For approved PDF charts, also compare chart values, units and legend mappings and check that chart and legend stay together. For split tables, check that repeated headings and row identifiers make each group traceable and every selected value remains readable. Review each page for collisions, clipped text, broken glyphs, awkward pagination and blank pages. Verify legibility in grayscale and with long names. Text extraction and HTML-template assertions help content checks but do not prove visual layout. Missing rendering capability remains an explicit visual verification gap.
 
 ## Excel artifacts
 
