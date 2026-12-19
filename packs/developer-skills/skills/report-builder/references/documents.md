@@ -2,7 +2,9 @@
 
 ## Shared design and filter disclosure
 
-Inspect the target application's shipped default theme and status palette, and reuse its branding, typography, semantic labels and renderers. Use the default palette for exports unless an explicit export policy selects a saved or configured palette. Use restrained accents and readable contrast for print. Share the definitions for metrics, sort order, and status meanings across formats.
+Inspect the target application's shipped default theme and status palette. Reuse its branding, typography, form controls and table styles where applicable. Use the application's default palette for exports unless an explicit export policy selects a saved or configured palette. If there is no defined theme, use forest green (`#166534`) for section headings, table header fills and small accents in the reports UI and exports, with white (`#FFFFFF`) table header text, dark body text on white and optional pale green (`#F0FDF4`) for group backgrounds. Keep status and type colors tied to their own meanings. Use restrained accents and verify readable contrast in print and grayscale.
+
+Before implementation, identify the theme and logo source, sketch the screen hierarchy and PDF front matter, and show how shared and report-specific filters will be grouped. Include these decisions in a plan or implementation handoff with the visual checks. When the user asks to choose from samples, show the proposed designs before editing and verify the rendered result against the selected design.
 
 Show the validated effective filters in both formats, including applied defaults. Never print raw request parameters as if they determined the query. Include the period, date field/time zone, relevant organization/store/branch/self scope, supported status/type/search filters, selected content, generation time, and applicable limits. Use readable values such as All statuses for unrestricted fields. Show section-specific filters beside their section or in a clearly named filter block. Disclose unsupported list filters that were not carried into the report; do not imply exact list equivalence.
 
@@ -10,7 +12,7 @@ Only include scope and preparer metadata permitted for that audience. Keep displ
 
 ## Screen preview
 
-Use the expandable summary-only panel immediately below the report picker, following the discovery reference's inline preview flow. Show the report title, period, As of where applicable, effective filters and content choices, and headline totals before charts. Show aggregate breakdowns for the selected sections of each checked report, a compact value table where helpful, and meaningful loading, empty, stale and error states. Group multiple reports clearly in their documented order. Keep disclosures and chart groups legible on narrow screens without horizontal page scrolling. The summary preview contains no individual records. Authorized records are supplied in Excel. Preserve compatible legacy preview entry points when their callers depend on them. If generation takes a fresh snapshot, disclose that the generated totals may differ and show the cutoff. Inspect the actual rendered PDF separately.
+Use the expandable summary-only panel immediately below the report picker, following the discovery reference's inline preview flow. Show the report title, period, As of where applicable, effective filters and content choices, and headline totals before charts. Show shared effective filters once and put report-specific values under the named report in both preview and Generated Reports details. Use labelled rows and visible spacing or separators between groups. Give each report's content choices their own labelled area. Show aggregate breakdowns for the selected sections of each checked report, a compact value table where helpful, and meaningful loading, empty, stale and error states. Group multiple reports clearly in their documented order. Stack groups on narrow screens and keep disclosures, filter values and charts legible without horizontal page scrolling. The summary preview contains no individual records. Authorized records are supplied in Excel. Preserve compatible legacy preview entry points when their callers depend on them. If generation takes a fresh snapshot, disclose that the generated totals may differ and show the cutoff. Inspect the actual rendered PDF separately.
 
 ## Charts and legends
 
@@ -20,15 +22,29 @@ The default PDF uses tables. When the user selects PDF charts, render static ass
 
 ## Summary PDF
 
-1. **Page 1, system and report information.** Show the system and organization, report name and reference, creation date/time/time zone, reporting period, As of where applicable, selected report names or count, and the permitted audience and preparer details. Use an available logo if useful.
-2. **Page 2, table of contents.** Number sections and subsections consistently (`1`, `1.1`, `1.2`, `2`). Use dotted leaders, right-aligned rendered page numbers, and internal links where supported. Match the printed headings and numbers in the body.
-3. **Page 3, filters applied.** Start this section on the first fresh page after the contents. If the contents spans pages, use the actual next page number. Show shared dates and scope once, followed by validated values, applied defaults and selected content grouped by selected report. Continue onto later pages as needed.
-4. **Summary and selected sections.** Begin the summary on the next fresh page. Show headline totals, grouped status counts, and concise tables for useful breakdowns. Append the checked reports in their documented order. Keep units, date cutoffs, short metric notes and relevant exceptions or reconciliation visible. Point to the workbook evidence behind the figures. Keep individual records in Excel by default.
-5. **Reading notes as needed.** Include definitions, exclusions, denominators and limitations that readers need. Keep the companion workbook reference and where to find it easy to locate.
+### Page 1 · Centered cover
+
+Use a thesis-style cover with three centered groups and generous vertical spacing. Place the application's approved logo above the organization and system names in the upper group. Use the actual shipped or configured logo asset when available to the renderer, preserve its aspect ratio, and keep it small enough to leave the title prominent. If there is no available logo, center the identity group using the names alone. Leave off running headers and footers on the cover by default.
+
+Place the report title near the vertical center in the strongest weight. Put the reporting period and As of date, where relevant, directly below it. Place the report reference, creation date/time/time zone, selected report names or count, and permitted audience and preparer details in a quieter centered group below. Let long names wrap within the margins and let the groups move as the content grows.
+
+### Page 2 · Table of contents
+
+Use a single **Table of Contents** heading with whitespace below it. Set section entries in a stronger weight with space between groups, and indent lighter subsections. Use a consistent numbering column (`1`, `1.1`, `1.2`, `2`), a title column with a hanging indent for wrapped lines, and a fixed right-aligned page-number column. Run light dotted leaders from the end of the title's last line to the page-number column. Leave room for page numbers and use internal links where supported. Match the body headings and actual rendered pages, including when contents continues to another page. Keep a parent entry with its first child where possible.
+
+### First page after contents · Filters Applied
+
+Start on a fresh page, normally page three. Use **Shared filters** for the common period, As of date, scope and other effective restrictions genuinely shared by the selected reports. Follow with a clearly labelled block titled with each report's name, in contents order. Keep same-named fields under each report when their values or meaning differ. Within each report block, distinguish filter values from **Selected content** where applicable. Show applied defaults and unrestricted values explicitly. Identify a report that has no additional restrictions with a short text value.
+
+Use bold group headings, consistent spacing and a subtle rule or tinted heading band to separate blocks. Set each filter on its own aligned label/value row. Let long labels and values wrap, and put explicit separators between items when a multi-select value needs several lines. Use text headings as well as color so each group is clear in grayscale. Keep headings with their first row and repeat the group name when a block continues onto the next page.
+
+### Summary and selected sections
+
+Begin the summary on the next fresh page. Show headline totals, grouped status counts, and concise tables for useful breakdowns. Append the checked reports in their documented order. Keep units, date cutoffs, short metric notes and relevant exceptions or reconciliation visible. Point to the workbook evidence behind the figures. Keep individual records in Excel by default. Add reading notes where readers need definitions, exclusions, denominators or limitations, and make the companion workbook reference easy to find.
 
 Use 12 pt throughout the default PDF, including the cover, headings, table text, legends and footers. Use weight, spacing and a light accent for hierarchy. Reuse the application's readable typeface if available to the renderer, or embed a sans-serif with the required glyphs. Wrap long labels, adjust layout or add a page before shrinking type. Honor an explicitly prescribed form or approved alternate layout.
 
-Use the renderer's own pagination facilities or a verified multi-pass layout. Recalculate contents after layout changes. Add useful running headers and Page N of M footers with report identity/generation time; a quiet cover may omit them.
+Use the renderer's own pagination facilities or a verified multi-pass layout. Recalculate contents after layout changes. Add useful running headers and Page N of M footers with report identity and generation time on interior pages.
 
 Use readable tables with repeated headings and subtle separators where a breakdown spans pages. Keep labels with their values, avoid clipped content and accidental blank pages, and preserve Unicode and currency glyphs. Lay out multiple selected reports and wide breakdowns using the actual usable page width and height, including header/footer space. Wrap long values, allow rows to grow, keep headings with the next content block, and continue tables across pages with repeated headings. Use landscape pages or split wide tables into labelled groups with the shared row identity when needed. Preserve all selected content and 12 pt readability. Keep legends, captions and totals with their related content wherever possible. Inspect every page of representative large-selection PDFs for overlapping elements, clipped rows, collisions with page furniture and incorrect page references. Fix layout defects before acceptance.
 
