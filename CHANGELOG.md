@@ -2,6 +2,8 @@
 
 ## Unreleased collection 0.1.0
 
+- Show a compact applied-filter overview above Excel Summary figures, with complete report-specific values in the Filters Applied sheet and verification of crowded and differing selections.
+
 - Require authorized report-job cancellation, measured percentage progress, safe worker checkpoints and cancellation/publication race protection. Include a scoped upgrade prompt for previously built reporting systems.
 
 - Standardize the report picker on shared dates, categorized checkboxes, inline expandable descriptions and filters, and an expandable chart summary directly below the picker. Keep selections intact, block generation of stale previews and place generation at the bottom of the expanded preview. Show the saved filter selections on Generated Reports.
