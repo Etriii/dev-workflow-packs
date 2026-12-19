@@ -64,7 +64,7 @@ Choose a helper for the authorized type of work. These skills work independently
 | [bug-investigation](packs/developer-skills/skills/bug-investigation/README.md) | Investigate reported bugs, optionally fix and verify them, and report causes by role or page. | `developer-skills` |
 | [lean-build](packs/developer-skills/skills/lean-build/README.md) | Implement a bounded feature through existing owners with focused verification. | `developer-skills` |
 | [migration](packs/developer-skills/skills/migration/README.md) | Make compatibility-sensitive transitions with preservation and recovery evidence. | `developer-skills` |
-| [report-builder](packs/developer-skills/skills/report-builder/README.md) | Discover reporting needs and implement scoped reports with styled PDF and Excel exports and retained generated files. | `developer-skills` |
+| [report-builder](packs/developer-skills/skills/report-builder/README.md) | Review reporting needs by feature, get ordered build prompts, and implement scoped reports with PDF, Excel and retained downloads. | `developer-skills` |
 | [change-report](packs/developer-skills/skills/change-report/README.md) | Explain completed changes by role or page using Git, session and plan evidence. | `developer-skills` |
 | [safe-refactor](packs/developer-skills/skills/safe-refactor/README.md) | Change structure while preserving defined behavior and public contracts. | `developer-skills` |
 | [surgical-patch](packs/developer-skills/skills/surgical-patch/README.md) | Correct a specific defect at its responsible owner with regression proof. | `developer-skills` |

@@ -2,6 +2,24 @@
 
 ## Unreleased collection 0.1.0
 
+- Require authorized report-job cancellation, measured percentage progress, safe worker checkpoints and cancellation/publication race protection. Include a scoped upgrade prompt for previously built reporting systems.
+
+- Standardize the report picker on shared dates, categorized checkboxes, and inline expandable descriptions and filters. Open a separate chart summary from the bottom of the picker and place generation at the bottom of that preview. Show the saved filter selections on Generated Reports.
+
+- Default report exports to a 12 pt, tables-first PDF with numbered contents and per-report filters, plus a Summary-first Excel workbook. Keep consistent report and row ordering and confirm undecided adoption or removal choices on existing reports.
+
+- Show a queued report reference and status link immediately after generation is accepted. Use live status or 60-second polling while Generated Reports is visible and has active jobs.
+
+- Recommend a detailed request-review prompt after report-builder scans and plans when the skill is available. Use a consistent handoff format and retain scoped prompts as a fallback.
+
+- Inventory report actions across discoverable pages and propose central Reports entries, duplicate-button removals, and useful contextual shortcuts during a report-builder scan.
+
+- Use detailed reporting for every report-builder plan and build. Simplify the prompts and support handoffs to a named skill.
+
+- Add `$report-builder .` for a read-only, feature-by-feature review with common report patterns and ordered, independently runnable prompts for report additions and upgrades.
+
+- Default new report-builder exports to a PDF summary and Excel records from one captured run, with a shared reference, traceable totals and authorized paired downloads. Document responsive report screens, labelled status colors, PDF-first generation for large runs, and visual overlap checks.
+
 - Check complete request-review checklists against their source inventory before displaying them, cross-check PDF text checkbox coverage, and identify compact or partial views in export confirmations.
 
 - Export the exact displayed request review as Markdown with `--file`, including reviews shown in multiple replies. Suggest the export and an optional plan review after the report.

@@ -4,32 +4,108 @@ Discover reporting needs across an application, specify useful business reports,
 
 Skill responses and generated reports are in English, including for Tagalog or Bisaya requests. Original quotations, code, identifiers, and application content keep their source language when needed for accuracy.
 
-## Automatic scan and build
+## Start-to-finish workflow
 
-Open the target application in your coding agent. If this skill is not installed there, follow [Install](#install) first. Paste this into **agent chat**, not PowerShell or another terminal:
+Install the skill in your coding agent, then open the application you want to review. A scan or plan gives you recommendations and copyable prompts. An authorized build implements the selected reporting workflows in that application using its existing components, data sources, roles, and workers.
+
+1. **Scan the application.** Run `$report-builder .` in Codex or `/report-builder .` in Claude Code. The scan reviews pages by feature and role, inventories existing reports and export actions, and recommends additions, improvements, moves to **Reports**, and shortcuts worth keeping. [Start with a scan](#start-with-a-scan)
+2. **Review and choose the work.** The output recommends a `request-review --detailed` prompt when that skill is available and there is actionable work. Numbered prompts follow for changes you can run separately. If `request-review` is unavailable, the first applicable scoped prompt is the next move. For an existing report, the agent checks its current screen and exports and confirms undecided choices before adopting, replacing, or removing features. [Command reference](#command-reference)
+3. **Choose reports and filters.** In the built workflow, users set **Period** and **As of** where applicable, then check one or more categorized reports. Each row has a title, a short description, and an independent chevron that expands the full description and report-specific filters inline. [Reports picker and preview](#reports-picker-and-preview)
+4. **Preview and generate.** **Generate preview** at the bottom opens a separate summary page with applied filters, headline totals, and useful charts with legends. **Edit selections** restores the dates, checkboxes, and filters. **Generate report** at the bottom of the preview queues the selected reports under one reference. [Background processing](#background-processing)
+5. **Get matching PDF and Excel files.** The 12 pt, tables-first **PDF** opens with system/report information, numbered contents, and a dedicated **Filters Applied** section before the summary and selected report sections. **Excel** opens on **Summary**, followed by **Filters Applied**, named breakdowns, and filterable records. Both files use the same captured data, status labels, totals, and consistent ordering, such as **Program A–Z → Year ascending → Set A–Z**. [PDF summary and Excel records](#pdf-summary-and-excel-records)
+6. **Track, cancel and download.** **Generated Reports** shows status, measured percentage progress, current stage, saved filters, and authorized downloads as files become ready. Eligible queued or running reports can be cancelled safely. It uses live updates when available, or polls every 60 seconds while the table is visible and a report is queued, running or cancelling. Files are available for 24 hours by default. [Access and retention](references/access-and-retention.md)
+7. **Verify the result.** The build ends with the reports and workflows delivered, existing features reused, checks run, and remaining gaps or prerequisites. Verification covers role and data access, filters and sorting, background jobs, PDF and Excel reconciliation, and rendered layout where the application can be run. [Verification](references/verification.md)
+
+## Start with a scan
+
+Open the target application in your coding agent with access to its source. If needed, follow [Install](#install) and refresh the agent session. Paste this into **Codex chat**:
 
 ```text
-$report-builder build all clearly justified missing reports across this project --detail detailed
+$report-builder .
+```
+
+In Claude Code chat, use:
+
+```text
+/report-builder .
+```
+
+The dot means scan the whole application. Bare `$report-builder`, `$report-builder scan` and `$report-builder scan .` do the same. Plain `report-build .` is understood when the skill instructions are loaded. Use the prefixed form to select the installed skill explicitly. If the application is elsewhere, add `Target application: D:\My App` on a new line with its actual path. Specify the intended application if the workspace contains multiple possible targets.
+
+The scan reads project instructions, routes, features, roles, queries, jobs and existing reports. It groups the findings by application area and explains each meaningful feature, the report it already has or could use, who would use it and why, the evidence and access boundaries, and what is ready or blocked. Requirements, recommendations, covered needs, unknowns and deliberate no-report decisions stay visible. Look first for useful activity summaries, aging queues, exceptions, reconciliation or audit views where the app supports the underlying decisions and data.
+
+The whole-app scan also inventories report buttons, links, export menus and row actions on every discoverable page, with their routes, roles, filters and destinations. It proposes a central **Reports** entry for reusable business reports, removal of redundant buttons after users have a working replacement, and retention of shortcuts that carry useful context. Single-record receipts and workflow-specific exports can stay where people use them. Each proposal identifies the evidence, replacement or reason to retain the action, and any gap in role or page coverage.
+
+Below the feature review and open decisions, **Follow-up prompts** starts with a detailed `request-review` handoff when that skill is available and there is actionable work. The numbered prompts below it handle individual report additions, upgrades, or navigation changes in dependency order. When `request-review` is unavailable, the first scoped prompt is the recommended next move. Plans use the same handoff rules. Run a prompt when you want to act on it. If several reports need shared export support, the first useful report can establish it end to end. Subsequent prompts reuse it. Scan and plan stay in chat and end before application edits, exports, dependency changes or commits. Save a handoff only when expressly requested.
+
+Each project uses the same detailed review format. Findings record the scope, current behavior and evidence, audience, metrics, filters, permissions, UI and export requirements, open decisions, and acceptance checks. Handoffs carry the relevant evidence and use the target application's actual terminology and rules.
+
+### Example follow-up prompts
+
+Suppose the scan finds an overdue-orders queue gap and a payments report that needs reconciliation. A next-move prompt can look like this in Codex, with `/request-review --detailed` in Claude Code:
+
+```text
+$request-review --detailed
+Review the following proposed reporting changes against D:\My App. Separate confirmed requirements, recommendations, open decisions, and acceptance checks. Stop after the requirements review.
+
+1. Overdue Orders. The Orders page has no saved report. Add a proposal for operations staff to see overdue orders within their authorized store, with aging bands and order links. Verify how the Orders service determines due dates and which statuses count as open. Use the same captured results for the PDF summary and the supporting Excel records.
+2. Payment Reconciliation. The Payments report shows totals but no mismatch breakdown. Preserve its route and audience. Check the payment-to-settlement matching rules before recommending unmatched and mismatched totals. Verify that Excel records can reproduce each PDF figure.
+```
+
+The numbered scoped prompts below the review can look like these. Replace the examples with paths, evidence, and decisions from your actual scan. Run the second build after the first if it depends on the shared work. With `request-review` unavailable, use the first unblocked scoped prompt directly.
+
+```text
+$report-builder build overdue orders
+Target application: D:\My App
+Add the overdue-orders report for authorized operations staff using the Orders service and its existing due-date and store-scope rules. Show overdue aging bands and links to permitted order details. Deliver and verify preview, PDF, Excel and Generated Reports for this report. Stop after verifying the overdue-orders workflow.
+```
+
+```text
+$report-builder build payments reconciliation
+Target application: D:\My App
+Improve the existing Payments report using the established payment-to-settlement matching rules. Reuse the export lifecycle verified for Overdue Orders. Preserve the Payments route, authorized audience and existing totals. Add unmatched and mismatched breakdowns and verify totals, scope and both exports against the same fixtures. Stop after verifying Payments.
+```
+
+The prompts are self-contained enough to use in a fresh chat. A repeated build checks current work and verifies or finishes only the named scope. If a rule or service is missing, the agent identifies the blocker, continues independent work within that request, and leaves the next prompt for you to choose. An unresolved sharing policy or metric can get a read-only `plan` prompt instead of `build`.
+
+To prepare a detailed handoff for another skill, include that skill by name. For example:
+
+```text
+$report-builder plan overdue orders
+Prepare a copyable handoff for $implementation-plan with the report scope, metric definitions, filters, access, export requirements, dependencies, and acceptance checks.
+```
+
+Use the actual report name and an available execution or planning skill. The request stops once the specification and handoff are ready. Send the handoff when you want the next skill to act.
+
+For report navigation, a scoped build prompt can look like this:
+
+```text
+$report-builder build Orders report navigation consolidation
+Put the existing Orders report in Reports for its current authorized roles. Preserve the report filters and existing URLs. Remove the duplicate toolbar report button after its replacement is verified. Keep the branch-specific shortcut and point it to the same builder with the branch preselected. Verify desktop and mobile access and stop after Orders report navigation.
+```
+
+Substitute the named report, current action, and expected replacement from the scan. The build request authorizes only that navigation change. A scan returns recommendations, and the separate whole-application missing-report build covers missing reports and their integration.
+
+## Optional whole-application build
+
+When you explicitly want a single session to discover and implement the justified missing reports, use:
+
+```text
+$report-builder build all clearly justified missing reports across this project
 ```
 
 This is one continuous scan, selection, implementation, and verification request. You do not need to run `scan` or `plan` first. The words after `build` define the authorized scope; there is no separate `auto` subcommand or `--auto` flag.
 
-For core report content, use:
-
-```text
-$report-builder build all clearly justified missing reports across this project --detail mid
-```
-
 For Claude Code, use the same request with `/report-builder`:
 
 ```text
-/report-builder build all clearly justified missing reports across this project --detail detailed
+/report-builder build all clearly justified missing reports across this project
 ```
 
 If the target is outside the open project, identify it in the same chat message, for example:
 
 ```text
-$report-builder build all clearly justified missing reports across this project --detail detailed
+$report-builder build all clearly justified missing reports across this project
 Target application: D:\My App
 ```
 
@@ -38,10 +114,10 @@ The run should:
 1. Trace features, pages, workflows, source data, roles, permissions, and existing reports across the selected application.
 2. Classify reporting needs as Required, Recommended, Covered, Unknown, or Unnecessary. Select Required and Recommended gaps only when the audience, decision, metrics, and data boundaries are supported by evidence. Reuse existing reports that already meet the need.
 3. Specify each eligible report and implement it through the existing owners, including necessary shared reporting infrastructure. Do not stop after producing an inventory or plan when implementation is authorized and unblocked.
-4. Deliver the agreed PDF/Excel design, effective filters, status/type colors and counts, permission/data isolation, dedicated Generated Reports page, durable background generation with recoverable progress, and configurable 24-hour retention from successful completion.
+4. Deliver the paired PDF summary and Excel records, effective filters, status/type colors and counts, permission/data isolation, dedicated Generated Reports page, durable background generation with recoverable measured progress and safe cancellation, and configurable 24-hour retention from successful completion.
 5. Run relevant checks and return implemented reports, reused coverage, deferred candidates with reasons, executed verification, and remaining setup or manual checks.
 
-Detailed mode adds supported analysis and explanations; mid mode keeps essential content. Both retain the same access, export design, correctness, progress, and retention requirements. Do not equate every page with a necessary report or invent historical data to fill a detailed section.
+Detailed reporting includes applicable analysis and explanations. Ground each recommendation in an actual reporting decision and available data.
 
 The agent continues without routine approval pauses for the authorized scope. It asks when material business rules, sharing authority, or another consequential choice cannot be established, and continues independent unblocked work. Missing source data, runtime services, credentials, or rendering tools remain explicit limitations. Covered reports are not duplicated, and Unknown or Unnecessary candidates are not automatically built. If no justified gap exists, the result can be no application changes with evidence explaining why.
 
@@ -88,37 +164,100 @@ Test-Path (Join-Path $env:USERPROFILE '.agents/skills/report-builder/SKILL.md')
 For Claude Code, check `.claude/skills/report-builder/SKILL.md` in the project or beneath `$env:USERPROFILE` for a global copy. Refresh the agent session before invoking the skill in chat. The updater does not forward explicit `--agent` or `--copy`. For copied global destinations use the selected `add` command above; for a project copy, repeat the matching `add` command in Install with its original source and scope. Python-managed copies use the [recorded replacement workflow](../../../../INSTALL.md#existing-copies-and-replacement), not this npx command. See [global scope, source and removal details](../../../../docs/NPX_INSTALLATION.md#updates-and-removal).
 
 
-## Use
+## Command reference
 
-Run these in agent chat from the target application, or include its path:
+Use these independent examples in agent chat. Substitute the actual feature/report name and include the application path if needed.
 
 ```text
-$report-builder scan
 $report-builder scan inventory and sales
-$report-builder plan sales --detail mid
-$report-builder plan sales --detail detailed
-$report-builder build sales --detail detailed
+$report-builder plan sales
+$report-builder build sales
 $report-builder verify sales
 $report-builder help
 ```
 
-Claude Code uses `/report-builder` with the same arguments. These are instructions to the agent, not terminal commands. Bare invocation scans; the default report detail is `mid`. Scan and plan are read-only unless a saved artifact is requested. Build implements only the selected scope and does not require repeating existing authorization.
+| Request | Effect and stopping point |
+|---|---|
+| `scan [scope]` or `.` | Read the whole identified app or the named area and return the feature review and follow-up prompts. The scan ends before building. |
+| `plan <report-or-scope>` | Read the app and available scan or specification to define metrics, permissions, documents, export lifecycle and acceptance. Present the specification, material open choices, and next-move prompt for actionable work. |
+| `build <report-or-scope>` | Add or improve the named reports and required integration through the existing owners. Review undecided changes to an existing report with the user before adopting a new layout or removing or replacing a feature. Run focused checks and exercise exports when runtime prerequisites allow. Stop at the named scope. |
+| `verify <report-or-scope>` | Compare the agreed specification with the current implementation. Run available focused checks and controlled export/worker tests as applicable. Stop after reporting proof and gaps. |
+| `help` | Show valid requests, defaults, examples and evidence limits in chat. An application target is optional. |
 
-Mid reports contain core figures, meaningful status/type counts, essential records, and metric notes. Detailed reports add supported analysis, exceptions, reconciliation, drilldowns, and fuller explanations. Both levels require effective-filter disclosure, role and data isolation, clean PDF and actual `.xlsx` exports, and retained generated files.
+Claude Code uses `/report-builder` with the same arguments. Plans and builds always use detailed reporting. Older `plan` and `build` prompts with `--detail detailed` still work. Use one operation per request. The retired `--detail mid`, unsupported flags, and `build .` require a corrected request before edits. Scan and plan stay in chat by default. Build and verify can use authorized fixtures and create test exports through the application's normal flow. Builds stop before commits, deployment or publication unless separately authorized. To continue, send a specific follow-up prompt or repeat the named request with its earlier scope, decisions and missing prerequisite now addressed.
 
-PDFs start with a system/organization cover, contents from page two, then a separate summary and report sections. Workbooks use Cover, Contents, Summary, Breakdowns, record sheets, and Reading Notes. Status/type colors follow the application's palette across screen and exports; counts reflect the full matching scope.
+Detailed reports include core figures, useful status and type breakdowns, workbook record fields, and metric definitions. They also include trends, exceptions, reconciliation, and drilldowns where supported by the data. A record-level PDF is a separate document requirement.
 
-The agent places report links in the application's existing role-aware navigation and relevant feature pages, reusing a suitable catalog and builder. The screen preview follows the document's logical order, exposes row limits and stale selections, and links the accepted export flow to Generated Reports. It is not a rendered-PDF check. BALE is an optional source example for these patterns; its exact UI placement, combined PDF contents/summary, Summary-first workbook and retention policy are not copied by default. See [document design and BALE source map](references/documents.md#reference-patterns-and-adaptation) and [discovery and placement](references/discovery-and-metrics.md#establish-coverage).
+## PDF summary and Excel records
 
-A dedicated Generated Reports page lists files available to their authorized audiences. Default availability is 24 hours from successful generation, configurable through backend settings or environment configuration. Shared downloads require access to every included section, record scope, and field; matching role names alone are insufficient.
+Select **Generate** once for a PDF and workbook built from the same captured data. For large reports, a plan can specify that the PDF is available first and Excel is built on demand from the retained snapshot. Both show the same report reference, period, effective filters, data cutoff and generation time.
 
-Read the [agent instructions](SKILL.md) for command boundaries and linked discovery, document, access, lifecycle, and verification guidance.
+- **PDF** uses tables and 12 pt text by default. Page 1 identifies the system, report, and creation time. Page 2 starts a numbered table of contents (`1`, `1.1`) with dotted leaders and actual page numbers. **Filters Applied** begins on page 3 when the contents fit on one page. The summary and selected report sections follow, with concise breakdowns and references to the workbook.
+- **Excel** opens on **Summary** with the same headline figures and status counts. It follows with **Filters Applied**, named breakdown sheets, authorized filterable records, and reading notes where useful. Record headers stay frozen, and the workbook discloses any explicit row limit.
+
+Checking several reports combines their sections under one run and preserves each report's own filters. The preview, PDF and workbook share the same section and default row order. For example, a program breakdown can sort by **Program A–Z → Year ascending → Set A–Z**. Exports use the application's default theme palette with readable status labels and colors.
+
+For example, PDF `RPT-00482` can show **24 overdue orders** and direct the reader to the Orders sheet in workbook `RPT-00482` with status Overdue. Both files appear on the same Generated Reports entry. Workbook download requires access to its records and fields, even if the user can see the PDF summary. The preview may reflect a separate refresh.
+
+If a PDF must be usable on its own for printing or audit, specify the record-level layout in the same chat request. This example plans the exception without editing the application:
+
+```text
+$report-builder plan monthly inventory audit
+The signed PDF must include the individual inventory adjustments and their reference IDs. Keep the companion Excel workbook and use the same run and data for both files.
+```
+
+Replace the example report and required fields with your own. The same layout requirement can be included in a scoped `build` request. Existing standalone exports and integration callers keep their agreed behavior unless the selected work changes it.
+
+For an existing report, inspect the current screen and its generated PDF and Excel first. Present what to keep, adopt, replace, or remove. Confirm unresolved choices with the user before applying them, including the chosen design when the user asks to see samples first. To review a proposed update before editing, use:
+
+```text
+$report-builder plan the existing collection report
+Compare the current report, PDF and Excel. Recommend what to keep, adopt or remove and show PDF alternatives for review before any application changes.
+```
+
+Tables are the PDF default. To request printable charts for a specific report, include that choice in the scope, for example `$report-builder plan monthly collections with a PDF trend chart and legend`. Its preview, PDF, and workbook use the same metric definitions and labels.
+
+## Reports picker and preview
+
+In **What to report on**, choose the shared **Period** and **As of** date where applicable. Custom periods expose start and end dates. Check one or more reports across categories. Each row has a checkbox, a report title and short description, and a chevron on the right. Long collapsed descriptions end in an ellipsis so the chevron stays visible. The chevron rotates and expands the full report description and its filters inline below the row. Opening it leaves the checkbox selection alone. Only filters for checked reports are included in the request.
+
+**Generate preview** sits at the bottom of the picker. It opens a separate summary page in the same tab, with applied filters, KPIs, charts and labelled legends. **Edit selections** returns to the picker with its state intact. **Generate report** sits at the bottom of the preview and queues the exports. The PDF uses tables by default, with printable charts available for an explicitly chosen report layout. Excel includes the supporting records for the same generated totals.
+
+Build on the target application's typography, spacing, icons, form controls, and status colors. Verify readable expanded rows and charts on desktop and mobile and respect reduced-motion settings. If you name `ultimate-ui-ux` for the layout handoff, the scan or plan can prepare a scoped prompt for that skill's documented workflow. See the [picker and filter rules](references/discovery-and-metrics.md#report-picker-and-filters) and [chart and legend rules](references/documents.md#charts-and-legends).
+
+A dedicated Generated Reports page lists runs and downloads available to each authorized audience. Its **Filters applied** details show the period, As of date where applicable, selected reports, and the saved effective filters for each report. The default availability is 24 hours from pair completion, or from PDF completion when Excel is deferred. Deferred Excel and its captured data use the same expiration as the PDF. Configure that window through the application's existing backend settings or environment configuration.
+
+Build and verify inspect the responsive screens, rendered PDF pages, and representative workbook sheets for collisions, clipping, and unclear labels. Read the [agent instructions](SKILL.md) for command boundaries and linked discovery, document, access, lifecycle, and verification guidance.
 
 ## Background processing
 
-Both export formats use durable backend jobs, preferably the application's existing workers. Generate returns a persisted request reference promptly. The dedicated Generated Reports table owns status and progress, showing queued/generating/ready/failed/expired states and measured stages or counts. Unknown totals use an indeterminate indicator rather than a fabricated percentage.
+After preview, **Generate report** queues the export and immediately shows the accepted status, report reference and a **View status** link to its row in **Generated Reports**. The table shows status, a percentage progress bar, current stage and eligible actions. It enables **Download PDF** and **Download Excel** when the files are ready and the user has access. An existing admin Background Jobs history can show the same job and reference through its existing access rules.
 
-Reloading, navigating away, or closing the tab does not stop generation. Returning to Generated Reports reloads current authorized state from the server, using realtime updates or bounded polling. Retries and worker restarts must not lose accepted requests, publish duplicate/partial files, or leave stale jobs falsely running. The 24-hour retention clock starts when the complete file becomes ready.
+| Status | Example progress | Available action when authorized |
+| --- | --- | --- |
+| Queued | 0% | Cancel |
+| Generating | Writing Excel, 65% of rows | Cancel |
+| Cancelling | Last measured progress | Wait for cleanup |
+| Cancelled | Last measured progress | Regenerate |
+| Ready | 100% | Download PDF / Excel |
+| Failed | Last measured progress | Retry when eligible |
+| Expired | Last known completion | Regenerate |
+
+Use existing status colors and explicit labels. Percentages come from actual worker measurements. A stage percentage is labelled as such, and operations with unknown totals use an indeterminate indicator. Overall progress reaches 100% only after the promised files are safely published. Cancel requires confirmation and server authorization. Queued jobs cancel immediately if still unclaimed. Running jobs show Cancelling until the worker reaches a safe checkpoint, stops and handles incomplete files. A cancellation that races with completion displays the final state reported by the server. Cancelling Excel under an already ready PDF preserves that PDF and permits a new authorized Excel attempt from the same unexpired snapshot.
+
+The table fetches status on entry, reload, focus, cancellation response, reconnection or **Refresh**. It uses live updates where available. Otherwise it checks every **60 seconds** while the table is visible and an authorized job is queued, running or cancelling. Checks stop when all tracked jobs are terminal and pause when the tab is hidden.
+
+Reloading, navigating away, or closing the tab does not stop generation. The page fetches current authorized status on return. An eager pair becomes Ready after both artifacts are stored. In the on-demand workflow the PDF can be ready while Excel has its own generation status. An authorized retry after data capture reuses the original data. If that data is unavailable, regeneration creates a new run and reference.
+
+### Upgrade existing reporting jobs
+
+After updating the installed skill and starting a fresh agent session in an application that already has reports, send this scoped build request in chat. It also works for a partially completed reporting implementation.
+
+```text
+$report-builder build background job cancellation and percentage progress for existing reports across this application. Inspect the current report runs, queue, worker, API, Generated Reports and any linked admin Background Jobs history. Reuse completed work and add only missing lifecycle behavior from the current skill. Implement authorized queued cancellation, cooperative running cancellation, Cancelling and Cancelled states, safe staging cleanup, atomic cancellation/publication, real server-owned progress bars with measured percentages and stage labels, retry/recovery, and the existing 60-second active-job refresh with immediate refresh after cancellation. Preserve report definitions, filters, PDF and Excel layouts, existing references, saved files, permissions and expiry. For deferred Excel, retain the ready PDF and snapshot. Apply compatible migrations as needed, verify legacy history, permission boundaries, progress, cancellation races and worker recovery through the normal report flow, and report executed checks and prerequisites. Stop after this scoped upgrade.
+```
+
+In Claude Code use `/report-builder` with the same request. The prompt authorizes only the existing reporting job upgrade. It reads the application and can update the responsible persistence, worker, API and UI owners and their focused checks; it does not require a new report catalog. Reuse existing decisions and test evidence, verify already completed items, and continue any incomplete work within the same scope. The build stops after verification, before committing or deploying unless explicitly authorized. Use `plan` with the same scope for recommendations only, or `verify` for a read-only gap assessment.
 
 ## Install
 

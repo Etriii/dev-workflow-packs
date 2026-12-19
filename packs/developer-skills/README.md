@@ -70,7 +70,7 @@ Read [SKILL_CATALOG.md](SKILL_CATALOG.md) for selection and [docs/SKILL_STANDARD
 | [phase-runner](skills/phase-runner/README.md) | Execute one authorized ready phase with checkpoints, verification and a bounded handoff. |
 | [plan-review](skills/plan-review/README.md) | Assess reviewed requests or draft plans for solution value, coverage and readiness before planning or development. |
 | [prompt-intake](skills/prompt-intake/README.md) | Clarify a task with recommended choices, custom answers, versioned question files and next-action hints. |
-| [report-builder](skills/report-builder/README.md) | Discover reporting needs and build scoped report pages with styled PDF and Excel exports and retained generated files. |
+| [report-builder](skills/report-builder/README.md) | Review reporting needs by feature, get ordered build prompts, and build scoped reports with PDF, Excel and retained downloads. |
 | [change-report](skills/change-report/README.md) | Explain completed Git changes by role or page, with optional source and verification evidence. |
 | [bug-investigation](skills/bug-investigation/README.md) | Investigate reported bugs, optionally fix and verify them, and report by role or page. |
 | [safe-refactor](skills/safe-refactor/README.md) | Restructure code while preserving defined behavior and contracts. |
