@@ -33,16 +33,18 @@ python tools/install_skills.py --pack ultimate-qa --agent codex --project "D:\My
 Remove every managed skill from one pack, for the selected agents:
 
 ```powershell
-python tools/install_skills.py --pack developer-skills --agent both --project "D:\My App" --bundle all --uninstall --dry-run
-python tools/install_skills.py --pack developer-skills --agent both --project "D:\My App" --bundle all --uninstall
+python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --bundle all --uninstall --dry-run
+python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --bundle all --uninstall
 ```
 
-For a user installation:
+For a user installation (use `--agent antigravity-cli` to target only `<home>/.gemini/antigravity-cli/skills/`, or `--agent all` for all three):
 
 ```powershell
-python tools/install_skills.py --pack ultimate-qa --agent codex --scope user --user-home "$env:USERPROFILE" --bundle all --uninstall --dry-run
-python tools/install_skills.py --pack ultimate-qa --agent codex --scope user --user-home "$env:USERPROFILE" --bundle all --uninstall
+python tools/install_skills.py --pack ultimate-qa --agent antigravity-cli --scope user --user-home "$env:USERPROFILE" --bundle all --uninstall --dry-run
+python tools/install_skills.py --pack ultimate-qa --agent antigravity-cli --scope user --user-home "$env:USERPROFILE" --bundle all --uninstall
 ```
+
+Note that at project scope, Codex and Antigravity CLI share `.agents/skills/<name>`: removing either `--agent codex` or `--agent antigravity-cli` in project scope removes that shared project copy while preserving `.claude/skills/<name>`. At user scope, `.agents/skills/<name>` and `.gemini/antigravity-cli/skills/<name>` are separate and removed independently.
 
 The tool validates the entire selection before removal. It removes only copies owned by the chosen pack in Markdown history and whose current digest matches the recorded installed digest. Unrecorded copies, local edits, linked paths and corrupted history stop the operation. `--bundle all --uninstall` uses installed history, so removed/renamed source skills remain removable. An absent copy is skipped; an already recorded missing copy is recorded as absent. Repeating an unchanged uninstall writes nothing.
 

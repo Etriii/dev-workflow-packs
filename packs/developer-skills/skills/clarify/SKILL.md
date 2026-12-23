@@ -11,7 +11,7 @@ Turn an unclear review or planning question into a decision the user can underst
 
 ## Inputs and scope
 
-Codex uses `$clarify`; Claude Code uses `/clarify` in agent chat. Accept natural-language requests with pasted questions, identified conversation context, or an accessible document path and target project. Bare invocation uses one unambiguous current question set; otherwise ask for the missing subject. Ask which source/project when ambiguous. Resolve relative paths against the selected project; report missing or unreadable sources rather than substituting another source. A natural help request explains use without project inspection.
+Codex uses `$clarify`; Claude Code and Antigravity CLI use `/clarify` in agent chat. Accept natural-language requests with pasted questions, identified conversation context, or an accessible document path and target project. Bare invocation uses one unambiguous current question set; otherwise ask for the missing subject. Ask which source/project when ambiguous. Resolve relative paths against the selected project; report missing or unreadable sources rather than substituting another source. A natural help request explains use without project inspection.
 
 Support explaining existing questions, identifying material unresolved decisions in a bounded requirement/plan, narrowing to named request/question IDs, and revising the explanation after answers or corrections. These actions combine naturally; a narrower scope takes precedence. There are no subcommands, flags, automatic execution mode, scheduler, or standalone save operation. Reject unknown flags instead of borrowing another skill's options.
 

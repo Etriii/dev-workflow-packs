@@ -20,13 +20,13 @@ On Linux/macOS, use `npm` instead of `npm.cmd`. The install uses npm's configure
 
 If PowerShell blocks npm's generated `dev-packs.ps1` shim, use `dev-packs.cmd` with the same arguments for every example below. No execution-policy change is required. CMD can use either `dev-packs` or `dev-packs.cmd`.
 
-From the same collection root, remember this source and both coding agents:
+From the same collection root, remember this source and all three coding agents (Codex, Claude Code, and Antigravity CLI):
 
 ```text
-dev-packs setup --source . --agent both
+dev-packs setup --source . --agent all
 ```
 
-Use `--agent codex` or `--agent claude` for one agent. Omitting `--agent` uses the saved selection, or asks on an interactive first use with Both as the recommended default. Noninteractive first use requires an explicit agent selection. Setup writes only the CLI settings, not application files. Repeating setup changes the remembered source/agents. These flags belong to this CLI; npx uses `--agent codex claude-code` and the underlying Python installer uses `--agent both`.
+Use `--agent codex`, `--agent claude`, `--agent antigravity-cli`, or `--agent both` (Codex + Claude Code) for a narrower selection. Omitting `--agent` uses the saved selection, or asks on an interactive first use with All as the recommended default. Noninteractive first use requires an explicit agent selection. Setup writes only the CLI settings, not application files. Repeating setup changes the remembered source/agents. These flags belong to this CLI; npx uses `--agent codex claude-code antigravity-cli` and the underlying Python installer uses the same `--agent codex|claude|antigravity-cli|both|all` choices.
 
 Verify the command and selected source without installing skills:
 
@@ -48,7 +48,7 @@ PowerShell, CMD or POSIX shell, starting in an existing application folder unles
 |---|---|---|
 | Help | `dev-packs` or `dev-packs --help` | Print available commands without writing. `<command> --help` explains that command. |
 | Version | `dev-packs --version` | Print the installed CLI version without writing. |
-| Configure | `dev-packs setup --source "D:\Tools\dev-workflow-packs" --agent both` | From any folder, validate and remember a complete local source and agents; install no skills. |
+| Configure | `dev-packs setup --source "D:\Tools\dev-workflow-packs" --agent all` | From any folder, validate and remember a complete local source and agents; install no skills. |
 | List all | `dev-packs list` | Read the selected source and list `pack/skill` names; selected install/release payloads are validated separately. |
 | List one pack | `dev-packs list --pack ultimate-qa` | List only the named pack; unknown packs fail. |
 | Install selected skills | `dev-packs add blocker-check ultimate-qa` | Install the named skills from either pack for saved agents in the current application. |
@@ -88,7 +88,7 @@ To apply that choice separately:
 dev-packs add blocker-check --global --agent codex
 ```
 
-`--agent codex|claude|both` on skill operations overrides saved agents for that invocation. It does not change an existing preference; use setup to change the preference. Update/removal filters records by selected agents. Named skills not managed in that selection fail; an empty unqualified update reports no managed copies. Removed/renamed catalog skills remain visible and removable using history; a recorded release can still update from its original tag source. A development source missing the skill fails without inventing a release.
+`--agent codex|claude|antigravity-cli|both|all` on skill operations overrides saved agents for that invocation. It does not change an existing preference; use setup to change the preference. Update/removal filters records by selected agents. Named skills not managed in that selection fail; an empty unqualified update reports no managed copies. Removed/renamed catalog skills remain visible and removable using history; a recorded release can still update from its original tag source. A development source missing the skill fails without inventing a release.
 
 `--dry-run` on skill operations, recovery and CLI self-management performs validation and previews without writing settings, retained snapshots, application files or npm changes. Read-only `list`, `versions`, help and version do not create state either. Status prints only without a TTY or with `--dry-run`; otherwise Enter on its checkbox picker explicitly approves selected versions/destinations without another confirmation. Status/versions have no `--yes`. Other mutations display targets and ask for approval; cancellation returns 2. `--yes` approves those actions for automation. Noninteractive mutations without `--yes` cannot supply approval. A dry run remains read-only when combined with `--yes`.
 
@@ -106,7 +106,7 @@ All selected skill copies, including multiple packs/agents, are validated before
 
 ## Installed files, support kits and verification
 
-Project skills live under `<application>/.agents/skills/<name>` for Codex and `<application>/.claude/skills/<name>` for Claude Code. Global skills use the corresponding directories under the user home. Confirm these are your agents' configured discovery locations. Each copy contains `SKILL.md`, its README and bundled assets/helpers. Markdown ownership history lives in the scope's `.agent-skills/history/`; replaced/removed content remains in `.skills-install-backups/` with its journal. See [installation records](INSTALLATION_RECORDS.md) and [recovery/removal](../UNINSTALL.md).
+Project skills live under `<application>/.agents/skills/<name>` (shared by Codex and Antigravity CLI) and `<application>/.claude/skills/<name>` for Claude Code. Global skills live under `<user-home>/.agents/skills/<name>` for Codex, `<user-home>/.claude/skills/<name>` for Claude Code, and `<user-home>/.gemini/antigravity-cli/skills/<name>` for Antigravity CLI. Confirm these are your agents' configured discovery locations. Each copy contains `SKILL.md`, its README and bundled assets/helpers. Markdown ownership history lives in the scope's `.agent-skills/history/`; replaced/removed content remains in `.skills-install-backups/` with its journal. See [installation records](INSTALLATION_RECORDS.md) and [recovery/removal](../UNINSTALL.md).
 
 CLI preferences live in `<user-home>/.dev-packs/config.json`. Complete pack/helper snapshots live in `.dev-packs/sources/<content-hash>/`. `DEV_PACKS_HOME` relocates both; use an absolute durable directory outside source `packs/`/`tools/` to avoid recursive snapshots. This is CLI state, not the application target. Release installs retain snapshots only after approval; status cancellation and dry runs create none. Existing old snapshots are never automatically deleted. Hashes include payload bytes and directories, including empty directories, and ignore Python bytecode/cache directories.
 
@@ -122,7 +122,7 @@ Test-Path '.agents/skills/blocker-check/SKILL.md'
 Test-Path '.claude/skills/blocker-check/SKILL.md'
 ```
 
-Expect `True` for the selected agents. For global installs, inspect the corresponding absolute paths in your user home. CMD users can use `dir` for the printed paths. Refresh the coding-agent session, open the target application, then invoke the skill separately in chat, for example `$blocker-check`. Installed files and CLI tests prove file management, not native agent discovery or execution.
+Expect `True` for the selected agents. For global installs, inspect the corresponding absolute paths in your user home (including `$env:USERPROFILE\.gemini\antigravity-cli\skills\blocker-check\SKILL.md` for Antigravity CLI). CMD users can use `dir` for the printed paths. Refresh the coding-agent session, open the target application, then invoke the skill separately in chat, for example `$blocker-check` in Codex or `/blocker-check` in Claude Code or Antigravity CLI. Installed files and CLI tests prove file management, not native agent discovery or execution.
 
 Repeat the original scoped command after addressing a missing prerequisite or source problem. For an interrupted transaction, stop its process, preview `dev-packs recover --dry-run` with the original `--project` or `--global`, then run recovery without `--dry-run`. Changed backups, malformed history and modified retained snapshots require inspection; preserve the evidence. There is no automatic retry or cleanup of unknown content.
 
@@ -142,4 +142,4 @@ npm.cmd uninstall --global dev-workflow-packs
 
 Use `npm` on Linux/macOS. CLI removal keeps installed skills, retained support files, preferences, operation history and backups. Remove desired skills before uninstalling using explicit `remove` selections and the original scope/agents. A retained snapshot remains while an installed core/client copy points to it; npm removal does not reclaim that storage. History and backups are also retained deliberately and have no automatic purge command.
 
-Reinstall the CLI with the one-time local command above, then verify `--version` and `list`. Existing preferences and snapshots are reused. Reinstall skills by repeating their original add command. Removing the CLI does not uninstall Node.js, Python or either coding agent.
+Reinstall the CLI with the one-time local command above, then verify `--version` and `list`. Existing preferences and snapshots are reused. Reinstall skills by repeating their original add command. Removing the CLI does not uninstall Node.js, Python or any coding agent.

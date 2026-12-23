@@ -170,6 +170,25 @@ class DevPacksTests(unittest.TestCase):
             self.assertFalse(self.target().exists())
             self.assertEqual(self.run_cli("remove", "blocker-check", "--global", "--yes"), 0, self.output)
 
+    def test_antigravity_cli_project_and_global_lifecycle_with_all_agents(self):
+        self.setup_source()
+        self.assertEqual(self.invoke("add", "blocker-check", "--agent", "all", "--yes"), 0, self.output)
+        self.assertTrue((self.target() / "SKILL.md").is_file())
+        self.assertTrue((self.target(agent=".claude") / "SKILL.md").is_file())
+        self.assertEqual(len(records.inventory(self.project)[0]), 2)
+        self.assertEqual(self.invoke("remove", "blocker-check", "--agent", "antigravity-cli", "--yes"), 0, self.output)
+        self.assertFalse(self.target().exists())
+        self.assertTrue((self.target(agent=".claude") / "SKILL.md").is_file())
+        with patch("pathlib.Path.home", return_value=self.profile):
+            self.assertEqual(self.run_cli("add", "blocker-check", "--global", "--agent", "all", "--yes"), 0, self.output)
+            self.assertTrue((self.profile / ".agents/skills/blocker-check/SKILL.md").is_file())
+            self.assertTrue((self.profile / ".claude/skills/blocker-check/SKILL.md").is_file())
+            self.assertTrue((self.profile / ".gemini/antigravity-cli/skills/blocker-check/SKILL.md").is_file())
+            self.assertEqual(self.run_cli("remove", "blocker-check", "--global", "--agent", "antigravity-cli", "--yes"), 0, self.output)
+            self.assertFalse((self.profile / ".gemini/antigravity-cli/skills/blocker-check").exists())
+            self.assertTrue((self.profile / ".agents/skills/blocker-check/SKILL.md").is_file())
+            self.assertTrue((self.profile / ".claude/skills/blocker-check/SKILL.md").is_file())
+
     def test_modified_snapshot_and_corrupt_preferences_are_rejected(self):
         self.assertEqual(self.invoke("add", "blocker-check", "--agent", "codex", "--yes"), 0, self.output)
         retained = next((self.state / "sources").iterdir())

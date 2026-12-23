@@ -10,7 +10,7 @@ import subprocess
 import sys
 from types import SimpleNamespace
 
-from catalog import NAME, digest, safe_path
+from catalog import AGENT_CHOICES, NAME, agent_directory, digest, expand_agents, record_agent_for, safe_path, target_directory
 from dev_packs_store import PACKAGE, ROOT, collection, home, read_config, save_config
 from lifecycle import plan
 from operations import commit
@@ -30,7 +30,7 @@ def parser() -> argparse.ArgumentParser:
     setup = commands.add_parser("setup", help="Remember a complete local source and agent selection")
     setup.add_argument("--source", help="Complete local collection or HTTPS Git repository")
     setup.add_argument("--ref", help="Exact commit or release tag; stable explicitly clears the source-ref restriction")
-    setup.add_argument("--agent", choices=("codex", "claude", "both"))
+    setup.add_argument("--agent", choices=AGENT_CHOICES)
     listing = commands.add_parser("list", help="List available skills grouped by pack")
     listing.add_argument("--pack")
     for name in ("add", "update", "remove", "recover", "versions", "rollback", "pin", "unpin", "status"):
@@ -48,7 +48,7 @@ def parser() -> argparse.ArgumentParser:
                 command.add_argument("names", nargs="*")
             if name != "versions":
                 command.add_argument("--pack", help="Select a complete pack, or filter the named skills")
-            command.add_argument("--agent", choices=("codex", "claude", "both"))
+            command.add_argument("--agent", choices=AGENT_CHOICES)
         if name in {"add", "update"}:
             command.add_argument("--replace", action="store_true", help="Allow replacing custom edits with a retained backup")
     for name in ("self-update", "uninstall"):
@@ -76,11 +76,11 @@ def agent_choice(explicit: str | None, config: dict) -> str:
     if explicit or config["agent"]:
         return explicit or config["agent"]
     if not sys.stdin.isatty():
-        raise ValueError("First use requires --agent codex, claude or both, or interactive dev-packs setup")
-    answer = input("Agents: [1] Both (recommended) [2] Codex [3] Claude Code [default: 1]: ").strip()
-    if answer not in {"", "1", "2", "3"}:
-        raise ValueError("Select 1, 2 or 3")
-    return {"": "both", "1": "both", "2": "codex", "3": "claude"}[answer]
+        raise ValueError("First use requires --agent codex, claude, antigravity-cli, both or all, or interactive dev-packs setup")
+    answer = input("Agents: [1] All (Codex, Claude Code, Antigravity CLI) (recommended) [2] Codex [3] Claude Code [4] Antigravity CLI [5] Both (Codex + Claude Code) [default: 1]: ").strip()
+    if answer not in {"", "1", "2", "3", "4", "5"}:
+        raise ValueError("Select 1, 2, 3, 4 or 5")
+    return {"": "all", "1": "all", "2": "codex", "3": "claude", "4": "antigravity-cli", "5": "both"}[answer]
 
 
 def reject_npx(root: Path, names: set[str]) -> None:
@@ -95,7 +95,7 @@ def reject_npx(root: Path, names: set[str]) -> None:
         raise ValueError(f"npx-managed copies preserved: {', '.join(sorted(conflicts))}; use their original installer for update/removal")
 
 
-def selected(args, owners: dict, agents: tuple[str, ...]) -> dict:
+def selected(args, owners: dict, agents: tuple[str, ...], scope: str) -> dict:
     if len(set(args.names)) != len(args.names) or any(not NAME.fullmatch(name) or len(name) > 64 for name in args.names):
         raise ValueError("Select unique, valid skill names")
     if args.pack and (not NAME.fullmatch(args.pack) or len(args.pack) > 64):
@@ -103,12 +103,14 @@ def selected(args, owners: dict, agents: tuple[str, ...]) -> dict:
     groups = defaultdict(list)
     if args.command == "remove" and not (args.names or args.pack):
         raise ValueError("Removal requires skill names or an explicit --pack")
+    selected_dirs = {agent_directory(agent, scope) for agent in agents}
     found = set()
     for relative, owner in sorted(owners.items()):
-        agent = "codex" if relative.startswith(".agents/") else "claude" if relative.startswith(".claude/") else None
+        directory = target_directory(relative)
         name = Path(relative).name
-        if agent not in agents or (args.pack and args.pack != owner["pack"]) or (args.names and name not in args.names):
+        if directory not in selected_dirs or (args.pack and args.pack != owner["pack"]) or (args.names and name not in args.names):
             continue
+        agent = record_agent_for(relative, agents)
         groups[owner["pack"], agent].append(name)
         found.add(name)
     if set(args.names) - found:
@@ -128,10 +130,11 @@ def skill_operation(args, config: dict) -> int:
         return 0
     if safe_path(root / TRANSACTION).exists():
         raise ValueError("Active or interrupted transaction; stop its process, then use dev-packs recover with the same scope")
+    scope = "user" if args.global_scope else "project"
     agent = agent_choice(args.agent, config)
-    agents = ("codex", "claude") if agent == "both" else (agent,)
+    agents = expand_agents(agent)
     owners, _ = inventory(root)
-    groups = selected(args, owners, agents)
+    groups = selected(args, owners, agents, scope)
     names = {name for group in groups.values() for name in group}
     reject_npx(root, names)
     plans = []
@@ -139,12 +142,12 @@ def skill_operation(args, config: dict) -> int:
     history_digest = digest(state) if state.exists() else None
     print(f"Scope: {'global' if args.global_scope else 'project'}; target: {root}; agents: {agent}")
     for (pack, selected_agent), group in sorted(groups.items()):
-        options = SimpleNamespace(pack=pack, uninstall=True, replace=False, expected_manifest_sha256=None)
+        options = SimpleNamespace(pack=pack, scope=scope, uninstall=True, replace=False, expected_manifest_sha256=None)
         copies, additions, entries, guards = plan(options, ROOT / "packs" / pack, root, owners, (selected_agent,), group)
         if entries:
             guards[state] = history_digest
             plans.append(dict(operation="uninstall", pack=pack, agent=selected_agent,
-                              scope="user" if args.global_scope else "project", source=None, manifest_sha256=None,
+                              scope=scope, source=None, manifest_sha256=None,
                               copies=copies, additions=additions, entries=entries, guards=guards))
     if not plans:
         print("No changes; history left unchanged")

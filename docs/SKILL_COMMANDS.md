@@ -12,7 +12,7 @@ Add `Use $clarify for unresolved questions` to an explicitly selected request-re
 
 Use the [direct npx installation steps](../INSTALL.md#direct-installation-with-npx-recommended) first; ordinary skills require no manual clone. Then refresh the agent session and open the target application or establish the subject in the conversation. The skill installation directory is not the application target. Include an absolute target path when it is outside the open project. Replace example routes, filenames, feature names, and `<run-folder>` placeholders with actual inputs. The optional Python route needs a complete local checkout/ZIP and its collection root; QA core/client additionally need a durable kit as documented in the installation guide.
 
-All requests below go in **agent chat**, not PowerShell, Bash, or a terminal. Codex uses `$skill-name`; Claude Code uses `/skill-name` with the same request text. Installation commands are separate terminal operations in each README. A skill name followed by a sentence is a natural-language request, not proof of a fixed CLI parser.
+All requests below go in **agent chat**, not PowerShell, Bash, or a terminal. Codex uses `$skill-name`; Claude Code and Antigravity CLI use `/skill-name` with the same request text. Installation commands are separate terminal operations in each README. A skill name followed by a sentence is a natural-language request, not proof of a fixed CLI parser.
 
 The optional [dev-packs terminal CLI](DEV_PACKS_CLI.md) installs, updates and removes local skill copies through the recorded installer. Its `dev-packs skill-name` shortcut installs files; it does not run the corresponding chat request. That guide owns its complete terminal command, scope, approval, source-update and uninstall interface.
 
@@ -58,7 +58,7 @@ Both reuse one identified review without a new investigation, new defaults or cl
 $report-builder .
 ```
 
-The dot scans the whole identified application and returns a read-only review grouped by feature and application area. It inventories report actions on each discoverable page and proposes what to move to Reports, remove as a duplicate, or retain as a useful shortcut. Each finding shows current coverage, evidence, and readiness. Below the findings and open decisions, the recommended next move is a copyable `$request-review --detailed` prompt when that skill is available and there is actionable work. Numbered scoped prompts follow in dependency order, and serve as the next move when `request-review` is unavailable. Each handoff uses the same detailed fields across projects. Send each selected prompt separately. The scan stops after the handoff. In Claude Code use `/report-builder .`. Bare invocation and `scan` also scan the application, and `scan inventory and sales` narrows the scope. Plain `report-build .` is a natural-language shortcut when the skill is loaded. See [examples and all commands](../packs/developer-skills/skills/report-builder/README.md).
+The dot scans the whole identified application and returns a read-only review grouped by feature and application area. It inventories report actions on each discoverable page and proposes what to move to Reports, remove as a duplicate, or retain as a useful shortcut. Each finding shows current coverage, evidence, and readiness. Below the findings and open decisions, the recommended next move is a copyable `$request-review --detailed` prompt when that skill is available and there is actionable work. Numbered scoped prompts follow in dependency order, and serve as the next move when `request-review` is unavailable. Each handoff uses the same detailed fields across projects. Send each selected prompt separately. The scan stops after the handoff. In Claude Code and Antigravity CLI use `/report-builder .`. Bare invocation and `scan` also scan the application, and `scan inventory and sales` narrows the scope. Plain `report-build .` is a natural-language shortcut when the skill is loaded. See [examples and all commands](../packs/developer-skills/skills/report-builder/README.md).
 
 ## Continuous work: use the actual interface
 
@@ -125,7 +125,7 @@ These are current-session workflows. They do not install a recurring scanner, sc
 
 ## Supported command stacks
 
-A stack combines supported options or modes in one agent-chat request. It does not chain arbitrary subcommands or automatically invoke another skill. Each line below is independent. Replace routes, file paths, subjects and report scopes with actual inputs; Claude Code uses `/skill-name` in place of `$skill-name`.
+A stack combines supported options or modes in one agent-chat request. It does not chain arbitrary subcommands or automatically invoke another skill. Each line below is independent. Replace routes, file paths, subjects and report scopes with actual inputs; Claude Code and Antigravity CLI use `/skill-name` in place of `$skill-name`.
 
 | Skill | Copyable combination | Effect |
 |---|---|---|

@@ -34,7 +34,7 @@ if ($LASTEXITCODE -ne 0) { throw 'QA kit download failed.' }
 Expand-Archive -LiteralPath "$qaKitFolder\dev-workflow-packs-main.zip" -DestinationPath $qaKitFolder -ErrorAction Stop
 $env:ULTIMATE_QA_KIT = Join-Path $qaKitFolder 'dev-workflow-packs-main\packs\ultimate-qa'
 Set-Location 'D:\My App'
-npx skills@1.7.4 add "$env:ULTIMATE_QA_KIT" --skill ultimate-qa --agent codex claude-code --copy
+npx skills@1.7.4 add "$env:ULTIMATE_QA_KIT" --skill ultimate-qa --agent codex claude-code antigravity-cli --copy
 ```
 
 The selected skill and support files now come from the same downloaded source. Keep the kit folder available. To reuse that existing kit instead of downloading again, use:
@@ -42,12 +42,12 @@ The selected skill and support files now come from the same downloaded source. K
 ```powershell
 $env:ULTIMATE_QA_KIT = 'D:\Tools\dev-workflow-packs-qa\dev-workflow-packs-main\packs\ultimate-qa'
 Set-Location 'D:\My App'
-npx skills@1.7.4 add "$env:ULTIMATE_QA_KIT" --skill ultimate-qa --agent codex claude-code --copy
+npx skills@1.7.4 add "$env:ULTIMATE_QA_KIT" --skill ultimate-qa --agent codex claude-code antigravity-cli --copy
 ```
 
 Set the kit path again in a new terminal and start the coding agent from this terminal in the application, or provide the absolute kit path to an already-running agent. The environment assignment applies to this process and its children; it does not reconfigure an agent already running elsewhere. The kit is not the application to review. See the [full QA setup](../../../../docs/NPX_INSTALLATION.md#ultimate-qa-support-files) for the complete pack and helper verification.
 
-This selects only `ultimate-qa` for Codex and Claude Code in the current project. Review the selected source, agents, scope and destinations in the CLI summary. npm may ask to download the pinned CLI; the skill installer may also prompt. These examples do not force noninteractive approval.
+This selects only `ultimate-qa` for Codex, Claude Code, and Antigravity CLI in the current project. Review the selected source, agents, scope and destinations in the CLI summary. npm may ask to download the pinned CLI; the skill installer may also prompt. These examples do not force noninteractive approval.
 
 Still in the application folder, confirm the project copies:
 
@@ -56,15 +56,15 @@ Test-Path '.agents/skills/ultimate-qa/SKILL.md'
 Test-Path '.claude/skills/ultimate-qa/SKILL.md'
 ```
 
-Both should return `True` for the two-agent project install. Refresh the coding-agent session, then use the chat requests in this README. Installation copies instructions; it does not run the skill.
+Both should return `True` for the project install (Codex and Antigravity CLI share `.agents/skills/`). Refresh the coding-agent session, then use the chat requests in this README. Installation copies instructions; it does not run the skill.
 
-For one agent, replace `--agent codex claude-code` with `--agent codex` or `--agent claude-code`. For an intended global installation across projects, choose this alternative command after the same prerequisites and kit setup; do not run both scope examples unless you want both copies:
+For one agent, replace `--agent codex claude-code antigravity-cli` with `--agent codex`, `--agent claude-code`, or `--agent antigravity-cli`. For an intended global installation across projects, choose this alternative command after the same prerequisites and kit setup; do not run both scope examples unless you want both copies:
 
 ```powershell
-npx skills@1.7.4 add "$env:ULTIMATE_QA_KIT" --skill ultimate-qa --agent codex claude-code -g --copy
+npx skills@1.7.4 add "$env:ULTIMATE_QA_KIT" --skill ultimate-qa --agent codex claude-code antigravity-cli -g --copy
 ```
 
-Global destinations are shown by the CLI; the project-relative `Test-Path` checks above do not verify global copies. Remote URLs install published files, so local unpushed changes are not included. PowerShell execution-policy errors can use `npx.cmd` instead of `npx`; see [troubleshooting](../../../../docs/NPX_INSTALLATION.md#troubleshooting) for missing tools, names, network access and refresh issues.
+Global destinations are shown by the CLI (in CLI 1.7.4, Codex and Antigravity CLI share `$env:USERPROFILE\.agents\skills`, while Claude Code uses `$env:USERPROFILE\.claude\skills`); the project-relative `Test-Path` checks above do not verify global copies. Remote URLs install published files, so local unpushed changes are not included. PowerShell execution-policy errors can use `npx.cmd` instead of `npx`; see [troubleshooting](../../../../docs/NPX_INSTALLATION.md#troubleshooting) for missing tools, names, network access and refresh issues.
 
 ### Optional recorded or offline installation with Python
 
@@ -75,11 +75,11 @@ PowerShell: replace `D:\Tools\dev-workflow-packs` with that actual collection ro
 ```powershell
 Set-Location 'D:\Tools\dev-workflow-packs'
 python --version
-python tools/install_skills.py --pack ultimate-qa --agent both --project "D:\My App" --skills ultimate-qa --dry-run
-python tools/install_skills.py --pack ultimate-qa --agent both --project "D:\My App" --skills ultimate-qa
+python tools/install_skills.py --pack ultimate-qa --agent all --project "D:\My App" --skills ultimate-qa --dry-run
+python tools/install_skills.py --pack ultimate-qa --agent all --project "D:\My App" --skills ultimate-qa
 ```
 
-The first installer command previews and writes nothing. The second requests the existing confirmation and performs the copy with operation records. Run them separately. Python uses `--agent both`; npx uses `--agent codex claude-code`. For Python-only Codex or Claude choose `--agent codex` or `--agent claude`. Core/client copies receive a persistent kit pointer to this local collection; keep that kit on disk. User-scope options are in the [installation guide](../../../../INSTALL.md#choose-a-pack-agent-and-scope).
+The first installer command previews and writes nothing. The second requests the existing confirmation and performs the copy with operation records. Run them separately. Python uses `--agent all` (or `--agent both` for Codex + Claude Code); npx uses `--agent codex claude-code antigravity-cli`. For one Python agent choose `--agent codex`, `--agent claude`, or `--agent antigravity-cli`. Core/client copies receive a persistent kit pointer to this local collection; keep that kit on disk. User-scope options are in the [installation guide](../../../../INSTALL.md#choose-a-pack-agent-and-scope).
 
 Use the installer that owns an existing copy for updates/removal; npx and Python maintain different records and protections. Preserve local edits before replacement. See the [pack guide](../../README.md), [npx lifecycle](../../../../docs/NPX_INSTALLATION.md#updates-and-removal), and [recorded removal guide](../../../../UNINSTALL.md).
 
@@ -103,25 +103,25 @@ For an existing **npx-managed global copy**, choose this alternative from any Po
 npx skills@1.7.4 update ultimate-qa --global
 ```
 
-To retain copied Codex and Claude Code destinations, first obtain a new complete QA snapshot and set `ULTIMATE_QA_KIT` to that snapshot's durable `packs/ultimate-qa` folder as shown in Install. Then choose this selected global reinstall from any PowerShell folder instead of `update`; it refreshes the skill from the same snapshot as its kit:
+To retain copied Codex, Claude Code, and Antigravity CLI destinations, first obtain a new complete QA snapshot and set `ULTIMATE_QA_KIT` to that snapshot's durable `packs/ultimate-qa` folder as shown in Install. Then choose this selected global reinstall from any PowerShell folder instead of `update`; it refreshes the skill from the same snapshot as its kit:
 
 ```powershell
-npx skills@1.7.4 add "$env:ULTIMATE_QA_KIT" --skill ultimate-qa --agent codex claude-code -g --copy
+npx skills@1.7.4 add "$env:ULTIMATE_QA_KIT" --skill ultimate-qa --agent codex claude-code antigravity-cli -g --copy
 ```
 
-Check the CLI summary and installed destination. For `update`, look for updated, current, skipped or failed status; a skipped update is not success. Verify the intended installed file at the reported destination (for Codex project copies):
+Check the CLI summary and installed destination. For `update`, look for updated, current, skipped or failed status; a skipped update is not success. Verify the intended installed file at the reported destination (for Codex and Antigravity CLI project copies):
 
 ```powershell
 Test-Path '.agents/skills/ultimate-qa/SKILL.md'
 ```
 
-For a Codex global copy, verify from any PowerShell folder:
+For a Codex or Antigravity CLI global copy (CLI 1.7.4 shares `.agents/skills/`), verify from any PowerShell folder:
 
 ```powershell
 Test-Path (Join-Path $env:USERPROFILE '.agents/skills/ultimate-qa/SKILL.md')
 ```
 
-For Claude Code, check `.claude/skills/ultimate-qa/SKILL.md` in the project or beneath `$env:USERPROFILE` for a global copy. Refresh the agent session before invoking the skill in chat. The updater does not forward explicit `--agent` or `--copy`. For copied global destinations use the selected `add` command above; for a project copy, repeat the matching `add` command in Install with its original source and scope. Python-managed copies use the [recorded replacement workflow](../../../../INSTALL.md#existing-copies-and-replacement), not this npx command. See [global scope, source and removal details](../../../../docs/NPX_INSTALLATION.md#updates-and-removal).
+For Claude Code, check `.claude/skills/ultimate-qa/SKILL.md` in the project or beneath `$env:USERPROFILE` for a global copy; in CLI 1.7.4, Antigravity CLI shares `.agents/skills/ultimate-qa/SKILL.md` with Codex in both project and global scope (confirm the exact destination printed in the CLI summary). Refresh the agent session before invoking the skill in chat. The updater does not forward explicit `--agent` or `--copy`. For copied global destinations use the selected `add` command above; for a project copy, repeat the matching `add` command in Install with its original source and scope. Python-managed copies use the [recorded replacement workflow](../../../../INSTALL.md#existing-copies-and-replacement), not this npx command. See [global scope, source and removal details](../../../../docs/NPX_INSTALLATION.md#updates-and-removal).
 
 These core/client skills also need a matching durable QA kit. Obtain a new complete snapshot, set `ULTIMATE_QA_KIT` to its actual `packs/ultimate-qa` directory, and rerun the selected `add` command in the Install section, pointing it to that same new snapshot. Keep the previous kit until the new skill copy and helper access are verified. [QA kit update steps](../../../../docs/NPX_INSTALLATION.md#update-npx-managed-skills).
 
@@ -133,7 +133,7 @@ Refresh the agent session, open the target application repository, and invoke th
 $ultimate-qa run
 ```
 
-In Claude Code use `/ultimate-qa`. These are agent chat instructions, not terminal commands. Use `status` to inspect progress; add `--client` only when client deliverables are wanted and the client skill is installed.
+In Claude Code and Antigravity CLI use `/ultimate-qa`. These are agent chat instructions, not terminal commands. Use `status` to inspect progress; add `--client` only when client deliverables are wanted and the client skill is installed.
 
 ## Commands, continuation and expected output
 

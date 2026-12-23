@@ -11,7 +11,8 @@ from catalog import digest, files_in, safe_path
 
 TRANSACTION = ".skills-install-transaction"
 BACKUPS = ".skills-install-backups"
-TARGET = re.compile(r"(?:\.(?:agents|claude|codex)/skills/[a-z0-9]+(?:-[a-z0-9]+)*|\.agent-skills/history/[0-9a-f]{32})")
+TARGET = re.compile(r"(?:(?:\.(?:agents|claude|codex)|\.gemini/antigravity-cli)/skills/[a-z0-9]+(?:-[a-z0-9]+)*|\.agent-skills/history/[0-9a-f]{32})")
+CREATED = re.compile(r"(?:\.(?:agents|claude|codex)(?:/skills)?|\.gemini(?:/antigravity-cli(?:/skills)?)?|\.agent-skills(?:/history)?)")
 
 
 def write_journal(folder: Path, journal: dict) -> None:
@@ -42,7 +43,7 @@ def recover(root: Path) -> str:
     if any(not isinstance(e["target"], str) for e in entries) or len({e["target"] for e in entries}) != len(entries):
         raise ValueError("Invalid recovery targets")
     created = journal.get("created")
-    if not isinstance(created, list) or any(not isinstance(p, str) or not re.fullmatch(r"(?:\.(?:agents|claude|codex)(?:/skills)?|\.agent-skills(?:/history)?)", p) for p in created):
+    if not isinstance(created, list) or any(not isinstance(p, str) or not CREATED.fullmatch(p) for p in created):
         raise ValueError("Unsafe recovery directory")
     for i, entry in enumerate(entries):
         if not TARGET.fullmatch(entry["target"]):
@@ -102,8 +103,13 @@ def install(root: Path, copies: list[tuple[Path | None, Path, str | None, str | 
             raise ValueError("Transaction source and destination digest disagree")
     folder = safe_path(root / TRANSACTION)
     folder.mkdir()  # Exclusive lock shared by both adapters in this scope.
-    created = {parent.relative_to(root).as_posix() for _, target, _, _ in copies
-               for parent in (target.parent, target.parent.parent) if not parent.exists()}
+    created = set()
+    for _, target, _, _ in copies:
+        parent = target.parent
+        while parent != root:
+            if not parent.exists():
+                created.add(parent.relative_to(root).as_posix())
+            parent = parent.parent
     entries = [{"target": target.relative_to(root).as_posix(), "before": before, "after": after}
                for _, target, before, after in copies]
     journal = {"id": identity, "state": "prepared", "entries": entries, "created": sorted(created)}

@@ -11,7 +11,7 @@ Input: Target application and selected pages or explicit all-pages scope; absolu
 
 Output: Scoped UI-only visual presentation improvements with verification by default; formal review reports or previews only when requested. Keep source, prototype and observed runtime evidence distinct.
 
-This independently installable entrypoint uses local resources; no sibling skill is required. Codex uses `$ultimate-ui`; Claude Code uses `/ultimate-ui`. These are agent-chat requests, not terminal commands.
+This independently installable entrypoint uses local resources; no sibling skill is required. Codex uses `$ultimate-ui`; Claude Code and Antigravity CLI use `/ultimate-ui`. These are agent-chat requests, not terminal commands.
 
 ## Use
 

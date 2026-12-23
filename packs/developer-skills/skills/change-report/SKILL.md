@@ -7,7 +7,7 @@ Write user-facing responses and generated reports in English, even when the requ
 
 # Change Report
 
-Report what the selected change scope actually does in the application. Default to a short chat walkthrough. `detailed` adds source tables and relevant proof. Codex uses `$change-report`; Claude Code uses `/change-report`. These are agent-chat requests, not shell commands.
+Report what the selected change scope actually does in the application. Default to a short chat walkthrough. `detailed` adds source tables and relevant proof. Codex uses `$change-report`; Claude Code and Antigravity CLI use `/change-report`. These are agent-chat requests, not shell commands.
 
 ## Interface
 

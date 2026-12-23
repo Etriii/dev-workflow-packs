@@ -411,6 +411,24 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(self.owner()["release"]["version"], "0.9.0")
         self.assertFalse((self.project / transaction.TRANSACTION).exists())
 
+    def test_antigravity_cli_global_releases_status_pin_and_rollback(self):
+        with patch("pathlib.Path.home", return_value=self.profile):
+            self.assertEqual(self.cli("add", "alpha", "--global", "--agent", "antigravity-cli", "--yes"), 0, self.output)
+            target = self.profile / ".gemini/antigravity-cli/skills/alpha"
+            self.assertTrue((target / "SKILL.md").is_file())
+            self.assertFalse((self.profile / ".agents/skills/alpha").exists())
+            self.release("alpha", "0.9.0", "improved behavior")
+            self.assertEqual(self.cli("status", "--global", "--agent", "antigravity-cli"), 0, self.output)
+            self.assertIn("global/antigravity-cli | Update available", self.output)
+            self.assertEqual(self.cli("update", "alpha", "--global", "--agent", "antigravity-cli", "--yes"), 0, self.output)
+            self.assertIn("improved behavior", (target / "SKILL.md").read_text(encoding="utf-8"))
+            self.assertEqual(self.cli("pin", "alpha", "--global", "--agent", "antigravity-cli", "--yes"), 0, self.output)
+            self.assertEqual(self.cli("unpin", "alpha", "--global", "--agent", "antigravity-cli", "--yes"), 0, self.output)
+            self.assertEqual(self.cli("rollback", "alpha", "--global", "--agent", "antigravity-cli", "--yes"), 0, self.output)
+            self.assertIn("good behavior", (target / "SKILL.md").read_text(encoding="utf-8"))
+            self.assertEqual(self.cli("versions", "alpha", "--global", "--agent", "antigravity-cli"), 0, self.output)
+            self.assertIn("0.9.0", self.output)
+
 
 class CheckboxTests(unittest.TestCase):
     def test_navigation_select_all_partial_toggle_and_empty_accept(self):

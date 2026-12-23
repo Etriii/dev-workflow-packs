@@ -7,7 +7,7 @@ Write user-facing responses and generated reports in English, even when the requ
 
 # Plan Review
 
-Use after `$request-review` when reviewed requirements exist, or directly on a complete draft implementation plan. This is an optional review before `$implementation-plan`, which creates the executable plan. Codex uses `$plan-review`; Claude Code uses `/plan-review`. These are agent-chat requests, not shell commands.
+Use after `$request-review` when reviewed requirements exist, or directly on a complete draft implementation plan. This is an optional review before `$implementation-plan`, which creates the executable plan. Codex uses `$plan-review`; Claude Code and Antigravity CLI use `/plan-review`. These are agent-chat requests, not shell commands.
 
 ## Interface
 

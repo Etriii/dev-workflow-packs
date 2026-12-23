@@ -14,9 +14,9 @@ Every record has JSON-valued Markdown frontmatter and a readable table. Parsing 
 | `status` | `COMMITTED`; only completed changing operations enter history |
 | `timestamp` | UTC ISO timestamp |
 | `operation` | `install` or `uninstall` |
-| `pack`, `agent`, `scope`, `root` | Selected collection, adapters and exact scope |
+| `pack`, `agent`, `scope`, `root` | Selected collection, adapters (`codex`, `claude`, `antigravity-cli`, `both`, `all`) and exact scope |
 | `source`, `manifest_sha256` | Actual local pack and manifest hash for installation; null for uninstall |
-| `entries` | Exact target, action, before/after tree digests, previous install record ID and direct retained-tree path |
+| `entries` | Exact target (`.agents/skills/<name>`, `.claude/skills/<name>`, or user-scope `.gemini/antigravity-cli/skills/<name>`), action, before/after tree digests, previous install record ID and direct retained-tree path |
 | `backup` | Retained-content transaction directory, or null if no content was replaced/removed |
 
 Actions are COPY, REPLACE WITH BACKUP, ADOPT MATCHING COPY, REMOVE and MISSING. A null digest means absent. Tree digests include regular-file hashes sorted by exact relative filename, plus directory names, including empty directories. The filename sort is independent of Windows path ordering. QA generated `kit-location.txt` participates in the installed digest. The original source manifest remains a separate hash.

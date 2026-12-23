@@ -13,7 +13,7 @@ Output: An evidence-linked necessity assessment, selected settings specification
 
 ## Commands and authorization
 
-These are agent-chat requests, not terminal commands. Use `$system-settings` in Codex or `/system-settings` in Claude Code.
+These are agent-chat requests, not terminal commands. Use `$system-settings` in Codex or `/system-settings` in Claude Code or Antigravity CLI.
 
 | Command | Outcome |
 |---|---|

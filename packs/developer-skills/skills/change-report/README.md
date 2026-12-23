@@ -28,17 +28,17 @@ npx --version
 git --version
 ```
 
-Replace `D:\My App` with the application folder. Start there, then install only `change-report` for both agents in that project:
+Replace `D:\My App` with the application folder. Start there, then install only `change-report` for Codex, Claude Code, and Antigravity CLI in that project:
 
 ```powershell
 Set-Location 'D:\My App'
 ```
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill change-report --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill change-report --agent codex claude-code antigravity-cli --copy
 ```
 
-`--agent codex claude-code` selects both agents; use only one name to select one. `--copy` keeps project copies. Review the CLI destination summary and any install prompt. Verify the selected copies in the application folder:
+`--agent codex claude-code antigravity-cli` selects Codex, Claude Code, and Antigravity CLI; use only one name to select one. `--copy` keeps project copies. Review the CLI destination summary and any install prompt. Verify the selected copies in the application folder:
 
 ```powershell
 Test-Path '.agents/skills/change-report/SKILL.md'
@@ -48,12 +48,12 @@ Test-Path '.agents/skills/change-report/SKILL.md'
 Test-Path '.claude/skills/change-report/SKILL.md'
 ```
 
-Refresh each agent session after installation. Then invoke `$change-report` in Codex chat or `/change-report` in Claude Code chat. These are **agent-chat requests**, not terminal commands. Installation does not generate a report or install an automatic completion hook.
+Refresh each agent session after installation. Then invoke `$change-report` in Codex chat or `/change-report` in Claude Code or Antigravity CLI chat. These are **agent-chat requests**, not terminal commands. Installation does not generate a report or install an automatic completion hook.
 
 Choose this alternative for a global copied installation from any PowerShell folder; `-g` changes scope:
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill change-report --agent codex claude-code -g --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill change-report --agent codex claude-code antigravity-cli -g --copy
 ```
 
 Verify global copies at the destinations shown by the CLI, normally beneath the user profile's `.agents/skills/change-report/` and `.claude/skills/change-report/`, then refresh agent sessions. Remote commands use **published** files. Until `change-report` is published at that source, use a local source checkout or the optional Python installer; a local unpushed edit is not fetched remotely. For a local npx source, replace the URL with the complete local collection path and retain the intended scope and agent flags. See [npx source and troubleshooting](../../../../docs/NPX_INSTALLATION.md#troubleshooting).
@@ -69,16 +69,16 @@ Set-Location 'D:\Tools\dev-workflow-packs'
 Preview only:
 
 ```powershell
-python tools/install_skills.py --pack developer-skills --agent both --project "D:\My App" --skills change-report --dry-run
+python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --skills change-report --dry-run
 ```
 
 Install after the installer's confirmation:
 
 ```powershell
-python tools/install_skills.py --pack developer-skills --agent both --project "D:\My App" --skills change-report
+python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --skills change-report
 ```
 
-Python uses `--agent both`; npx uses `--agent codex claude-code`. The Python installer records ownership, backups and Markdown operation history. Use the installer that owns an existing copy for later update/removal. An npx install does not migrate Python-managed copies. See [scope and replacement alternatives](../../../../INSTALL.md#existing-copies-and-replacement) and [removal](../../../../UNINSTALL.md).
+Python uses `--agent all` (or `--agent both` for Codex + Claude Code); npx uses `--agent codex claude-code antigravity-cli`. The Python installer records ownership, backups and Markdown operation history. Use the installer that owns an existing copy for later update/removal. An npx install does not migrate Python-managed copies. See [scope and replacement alternatives](../../../../INSTALL.md#existing-copies-and-replacement) and [removal](../../../../UNINSTALL.md).
 
 ## Update an installed copy
 
@@ -102,7 +102,7 @@ To retain copied global agent destinations, choose the global `add ... -g --copy
 
 ## Everyday requests
 
-Run these in agent chat from a target repository. For Claude Code, replace `$change-report` with `/change-report`. Each line is a separate example, not a shell command:
+Run these in agent chat from a target repository. For Claude Code and Antigravity CLI, replace `$change-report` with `/change-report`. Each line is a separate example, not a shell command:
 
 ```text
 $change-report

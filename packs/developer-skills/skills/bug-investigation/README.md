@@ -28,17 +28,17 @@ npx --version
 git --version
 ```
 
-Replace `D:\My App` with the application folder. Start there, then install only `bug-investigation` for both agents in that project:
+Replace `D:\My App` with the application folder. Start there, then install only `bug-investigation` for Codex, Claude Code, and Antigravity CLI in that project:
 
 ```powershell
 Set-Location 'D:\My App'
 ```
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill bug-investigation --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill bug-investigation --agent codex claude-code antigravity-cli --copy
 ```
 
-`--agent codex claude-code` selects both agents; use only one name to select one. `--copy` keeps project copies. Review the CLI destination summary and any install prompt. Verify the selected copies in the application folder:
+`--agent codex claude-code antigravity-cli` selects Codex, Claude Code, and Antigravity CLI; use only one name to select one. `--copy` keeps project copies. Review the CLI destination summary and any install prompt. Verify the selected copies in the application folder:
 
 ```powershell
 Test-Path '.agents/skills/bug-investigation/SKILL.md'
@@ -48,12 +48,12 @@ Test-Path '.agents/skills/bug-investigation/SKILL.md'
 Test-Path '.claude/skills/bug-investigation/SKILL.md'
 ```
 
-Refresh each agent session after installation. Then invoke `$bug-investigation` in Codex chat or `/bug-investigation` in Claude Code chat. These are **agent-chat requests**, not terminal commands. Installation does not generate a report or install an automatic completion hook.
+Refresh each agent session after installation. Then invoke `$bug-investigation` in Codex chat or `/bug-investigation` in Claude Code or Antigravity CLI chat. These are **agent-chat requests**, not terminal commands. Installation does not generate a report or install an automatic completion hook.
 
 Choose this alternative for a global copied installation from any PowerShell folder; `-g` changes scope:
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill bug-investigation --agent codex claude-code -g --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill bug-investigation --agent codex claude-code antigravity-cli -g --copy
 ```
 
 Verify global copies at the destinations shown by the CLI, normally beneath the user profile's `.agents/skills/bug-investigation/` and `.claude/skills/bug-investigation/`, then refresh agent sessions. Remote commands use **published** files. Until `bug-investigation` is published at that source, use a local source checkout or the optional Python installer; a local unpushed edit is not fetched remotely. For a local npx source, replace the URL with the complete local collection path and retain the intended scope and agent flags. See [npx source and troubleshooting](../../../../docs/NPX_INSTALLATION.md#troubleshooting).
@@ -69,16 +69,16 @@ Set-Location 'D:\Tools\dev-workflow-packs'
 Preview only:
 
 ```powershell
-python tools/install_skills.py --pack developer-skills --agent both --project "D:\My App" --skills bug-investigation --dry-run
+python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --skills bug-investigation --dry-run
 ```
 
 Install after the installer's confirmation:
 
 ```powershell
-python tools/install_skills.py --pack developer-skills --agent both --project "D:\My App" --skills bug-investigation
+python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --skills bug-investigation
 ```
 
-Python uses `--agent both`; npx uses `--agent codex claude-code`. The Python installer records ownership, backups and Markdown operation history. Use the installer that owns an existing copy for later update/removal. An npx install does not migrate Python-managed copies. See [scope and replacement alternatives](../../../../INSTALL.md#existing-copies-and-replacement) and [removal](../../../../UNINSTALL.md).
+Python uses `--agent all` (or `--agent both` for Codex + Claude Code); npx uses `--agent codex claude-code antigravity-cli`. The Python installer records ownership, backups and Markdown operation history. Use the installer that owns an existing copy for later update/removal. An npx install does not migrate Python-managed copies. See [scope and replacement alternatives](../../../../INSTALL.md#existing-copies-and-replacement) and [removal](../../../../UNINSTALL.md).
 
 ## Update an installed copy
 
@@ -102,7 +102,7 @@ To retain copied global agent destinations, choose the global `add ... -g --copy
 
 ## Agent-chat requests
 
-Open the target application or identify it in the conversation. Codex uses `$bug-investigation`; Claude Code uses `/bug-investigation`. These are chat requests, not PowerShell commands. Replace `<problem>`, `<alias>`, and paths with real values. A bare invocation uses an established current problem; otherwise the agent asks for it. `help` only shows examples.
+Open the target application or identify it in the conversation. Codex uses `$bug-investigation`; Claude Code and Antigravity CLI use `/bug-investigation`. These are chat requests, not PowerShell commands. Replace `<problem>`, `<alias>`, and paths with real values. A bare invocation uses an established current problem; otherwise the agent asks for it. `help` only shows examples.
 
 ```text
 $bug-investigation "<problem>"

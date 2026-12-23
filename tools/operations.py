@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from uuid import UUID, uuid5
 
-from catalog import NAME, digest, safe_path
+from catalog import AGENT_CHOICES, NAME, SINGLE_AGENTS, agent_directory, digest, safe_path
 from records import SKILL_TARGET, STATE, inventory, new_event, read_record, staged_record
 from skill_versions import validate_release
 from transaction import BACKUPS, TRANSACTION, install
@@ -27,7 +27,7 @@ def commit(root, plans, *, transaction_id=None):
         if not plan['entries']:
             raise ValueError("An operation must contain reviewed entries")
         pack = plan['pack']
-        if not NAME.fullmatch(pack) or plan['agent'] not in {'codex', 'claude', 'both'} or plan['scope'] not in {'project', 'user'}:
+        if not NAME.fullmatch(pack) or plan['agent'] not in AGENT_CHOICES or plan['scope'] not in {'project', 'user'}:
             raise ValueError("Invalid local operation identity")
         schema = 2 if all('release' in entry for entry in plan['entries']) else 1
         if any('release' in entry for entry in plan['entries']) and schema != 2:
@@ -108,9 +108,9 @@ def install_payloads(root, rows, *, transaction_id):
     groups, targets = {}, set()
     for row in rows:
         name, agent, pack = row['name'], row['agent'], row['provider_pack']
-        if not NAME.fullmatch(name) or len(name) > 64 or not NAME.fullmatch(pack) or agent not in {'codex', 'claude'}:
+        if not NAME.fullmatch(name) or len(name) > 64 or not NAME.fullmatch(pack) or agent not in SINGLE_AGENTS:
             raise ValueError("Invalid reviewed payload identity")
-        relative = ('.agents' if agent == 'codex' else '.claude') + '/skills/' + name
+        relative = agent_directory(agent, 'project') + '/skills/' + name
         if row['installed_path'] != relative or relative in targets:
             raise ValueError("Invalid or duplicate reviewed payload destination")
         targets.add(relative)
@@ -124,7 +124,7 @@ def install_payloads(root, rows, *, transaction_id):
     for pack, group in sorted(groups.items()):
         identity = payload_operation_id(transaction_id, pack)
         agents = {row['agent'] for row in group}
-        agent = 'both' if len(agents) == 2 else next(iter(agents))
+        agent = 'all' if agents == set(SINGLE_AGENTS) else 'both' if agents == {'codex', 'claude'} else 'all' if len(agents) > 1 else next(iter(agents))
         # This is the actual reviewed payload-plan fingerprint, not a vendor manifest claim.
         manifest = sha256(json.dumps([{key: row[key] for key in ('source', 'installed_path', 'after')}
                                      for row in sorted(group, key=lambda item: item['installed_path'])], sort_keys=True).encode()).hexdigest()

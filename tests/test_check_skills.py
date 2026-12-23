@@ -19,7 +19,7 @@ UPDATE_COMMANDS = (
     "```powershell\n"
     "npx skills@1.7.4 update sample-review --project\n"
     "npx skills@1.7.4 update sample-review --global\n"
-    "npx skills@1.7.4 add https://github.com/example/skills --skill sample-review --agent codex claude-code -g --copy\n"
+    "npx skills@1.7.4 add https://github.com/example/skills --skill sample-review --agent codex claude-code antigravity-cli -g --copy\n"
     "```\n"
 )
 
@@ -83,9 +83,10 @@ class CheckSkillsTests(unittest.TestCase):
                     path.write_text(original.replace(expected, command), encoding="utf-8")
                     self.manifest()
                     self.assertIn("missing project/global update or global copy command", self.failures()[0].detail)
-        copy_command = "npx skills@1.7.4 add https://github.com/example/skills --skill sample-review --agent codex claude-code -g --copy"
+        copy_command = "npx skills@1.7.4 add https://github.com/example/skills --skill sample-review --agent codex claude-code antigravity-cli -g --copy"
         for command in ("See the shared update guide.",
                         copy_command.replace("sample-review", "other-skill"),
+                        copy_command.replace(" antigravity-cli", ""),
                         copy_command.replace("-g --copy", "--copy")):
             with self.subTest(global_copy=command):
                 path.write_text(original.replace(copy_command, command), encoding="utf-8")

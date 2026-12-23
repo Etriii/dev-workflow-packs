@@ -5,7 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 import sys
 
-from catalog import NAME, bundle, digest, safe_path
+from catalog import AGENT_CHOICES, NAME, agent_directory, bundle, digest, expand_agents, safe_path, target_directory
 from lifecycle import plan, scope_root, selected_names
 from records import STATE, inventory
 from operations import commit
@@ -19,7 +19,7 @@ def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument("--pack", default="developer-skills", help="Collection under packs/ (default: developer-skills)")
     result.add_argument("--source", type=Path, help="Reviewed local pack root; no network or archive execution")
-    result.add_argument("--agent", choices=("codex", "claude", "both"))
+    result.add_argument("--agent", choices=AGENT_CHOICES)
     result.add_argument("--scope", default="project", choices=("project", "user"))
     result.add_argument("--project", type=Path, help="Existing project root")
     result.add_argument("--user-home", type=Path, help="Explicit existing runtime home for user scope")
@@ -50,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
                     print(path.name)
             return 0
         if not args.agent:
-            raise ValueError("Select --agent codex, claude, or both")
+            raise ValueError("Select --agent codex, claude, antigravity-cli, both, or all")
         root = scope_root(args)
         transaction = safe_path(root / TRANSACTION)
         safe_path(root / BACKUPS)
@@ -73,11 +73,12 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError("Source bundle and destination scope must not overlap")
         owners, sequence = inventory(root)
         history_digest = digest(state) if state.exists() else None
-        agents = ("codex", "claude") if args.agent == "both" else (args.agent,)
+        agents = expand_agents(args.agent)
         names = selected_names(args, source, owners, agents)
+        selected_dirs = {agent_directory(agent, args.scope) for agent in agents}
         if not args.uninstall and any(owner.get("release") and Path(relative).name in names
                                       for relative, owner in owners.items()
-                                      if ("codex" if relative.startswith(".agents/") else "claude") in agents):
+                                      if target_directory(relative) in selected_dirs):
             raise ValueError("Release-managed copies must be updated through dev-packs; version provenance is preserved")
         copies, additions, entries, guards = plan(args, source, root, owners, agents, names)
         if not entries:

@@ -7,7 +7,7 @@ Write user-facing responses and generated reports in English, even when the requ
 
 # Bug Investigation
 
-Codex: `$bug-investigation`; Claude Code: `/bug-investigation`. These are agent-chat requests. Default: investigate and recommend, without application edits. `--fix` authorizes a focused correction. `--verify` rechecks an identified prior investigation or fix. `--detailed` selects the evidence report. `help` gives short examples and performs no investigation.
+Codex: `$bug-investigation`; Claude Code and Antigravity CLI: `/bug-investigation`. These are agent-chat requests. Default: investigate and recommend, without application edits. `--fix` authorizes a focused correction. `--verify` rechecks an identified prior investigation or fix. `--detailed` selects the evidence report. `help` gives short examples and performs no investigation.
 
 ## Interface
 

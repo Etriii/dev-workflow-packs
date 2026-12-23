@@ -1,6 +1,6 @@
 # Dev Workflow Packs
 
-A collection of installable development workflow packs for Codex and Claude. Each pack keeps related skills, templates and helpers together. Direct npx commands install selected skills; an optional shared Python tool provides Markdown operation records and retained content backups.
+A collection of installable development workflow packs for Codex, Claude Code, and Antigravity CLI. Each pack keeps related skills, templates and helpers together. Direct npx commands install selected skills; an optional shared Python tool provides Markdown operation records and retained content backups.
 
 Install directly with `npx skills` using Node.js 22.20+ and npm; ordinary skills need no manual clone or checkout. The optional Python 3.11+ route preserves manifest checks, backups and Markdown operation records after you acquire a complete local copy. [Installation steps](INSTALL.md) explain both routes and every prerequisite.
 
@@ -34,23 +34,23 @@ For a suggested order, read [skill workflows](docs/SKILL_WORKFLOWS.md). It cover
 
 ## Quick install with npx
 
-Prerequisites: Node.js 22.20+ with npm/npx, network access to npm/GitHub, and Git for repository fallback. PowerShell: replace the example path with your existing application folder and run each line separately. This installs one skill into that project for both agents:
+Prerequisites: Node.js 22.20+ with npm/npx, network access to npm/GitHub, and Git for repository fallback. PowerShell: replace the example path with your existing application folder and run each line separately. This installs one skill into that project for Codex, Claude Code, and Antigravity CLI:
 
 ```powershell
 Set-Location 'D:\My App'
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill system-settings --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill system-settings --agent codex claude-code antigravity-cli --copy
 ```
 
-Review the CLI's selection and destination summary. Confirm `.agents/skills/system-settings/SKILL.md` and `.claude/skills/system-settings/SKILL.md` exist in the application, refresh the agent session, then enter `$system-settings scan` in agent chat. Installing files does not start the skill. [Detailed checks and troubleshooting](docs/NPX_INSTALLATION.md) cover missing tools, names and refresh issues.
+Review the CLI's selection and destination summary. Confirm `.agents/skills/system-settings/SKILL.md` (shared by Codex and Antigravity CLI) and `.claude/skills/system-settings/SKILL.md` (Claude Code) exist in the application, refresh the agent session, then enter `$system-settings scan` in Codex chat or `/system-settings scan` in Claude Code or Antigravity CLI chat. Installing files does not start the skill. [Detailed checks and troubleshooting](docs/NPX_INSTALLATION.md) cover missing tools, names and refresh issues.
 
 List published skills or install the complete Developer Skills pack from the same application folder:
 
 ```powershell
 npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --list
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs/tree/main/packs/developer-skills --skill '*' --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs/tree/main/packs/developer-skills --skill '*' --agent codex claude-code antigravity-cli --copy
 ```
 
-Project scope is the example above. Add `-g` only when you want availability across projects; choose `--agent codex` or `--agent claude-code` for one agent. `--copy` selects copies instead of links. npm may request permission to download the pinned CLI, and installation prompts vary by host. These examples do not force noninteractive approval.
+Project scope is the example above. Add `-g` only when you want availability across projects (in CLI 1.7.4, global Codex and Antigravity CLI copies share `~/.agents/skills/` while Claude Code uses `~/.claude/skills/`); choose `--agent codex`, `--agent claude-code`, or `--agent antigravity-cli` for one agent. `--copy` selects copies instead of links. npm may request permission to download the pinned CLI, and installation prompts vary by host. These examples do not force noninteractive approval.
 
 For Ultimate QA, follow the [pack setup](packs/ultimate-qa/README.md#install-with-npx) to retain its templates and helpers. A copied skill alone does not include the complete QA kit. [The npx guide](docs/NPX_INSTALLATION.md) covers individual skills, complete packs, removal and the existing kit-path setting.
 
@@ -69,10 +69,10 @@ npm.cmd install --global . --install-links
 ```
 
 ```text
-dev-packs setup --source . --agent both
+dev-packs setup --source . --agent all
 ```
 
-Use `npm` on Linux/macOS; choose `codex` or `claude` instead of `both` for one agent. Reopen the terminal if npm's executable directory was newly added to PATH. If PowerShell blocks the generated `.ps1` shim, use `dev-packs.cmd` with the same arguments. Then run `dev-packs --version` and `dev-packs list` to verify. From the target application, install skills with `dev-packs add <skill-name>`; replace the placeholder with a listed name. Refresh the agent session before the separate chat invocation. Skill operations default to the current application; `--global` explicitly selects user scope. Installing the command globally does not install skills globally.
+Use `npm` on Linux/macOS; choose `codex`, `claude`, `antigravity-cli`, or `both` (Codex + Claude Code) instead of `all` when targeting fewer agents. Reopen the terminal if npm's executable directory was newly added to PATH. If PowerShell blocks the generated `.ps1` shim, use `dev-packs.cmd` with the same arguments. Then run `dev-packs --version` and `dev-packs list` to verify. From the target application, install skills with `dev-packs add <skill-name>`; replace the placeholder with a listed name. Refresh the agent session before the separate chat invocation. Skill operations default to the current application; `--global` explicitly selects user scope. Installing the command globally does not install skills globally.
 
 The package is local-only and has not been published to npm. `update` uses the configured local source without pulling Git; `self-update` refreshes the command from that source. Existing npx-managed skills stay with npx. Read the [complete CLI command and uninstall guide](docs/DEV_PACKS_CLI.md) for pack selection, approvals, dry runs, source changes, retained storage and recovery.
 
@@ -153,18 +153,18 @@ Preview selected skills in an existing application folder, then run the same com
 python tools/install_skills.py --pack developer-skills --agent codex --project "D:\My App" --bundle essential --dry-run
 python tools/install_skills.py --pack developer-skills --agent codex --project "D:\My App" --bundle essential
 
-python tools/install_skills.py --pack ultimate-qa --agent both --project "D:\My App" --skills ultimate-qa ultimate-qa-api --dry-run
-python tools/install_skills.py --pack ultimate-qa --agent both --project "D:\My App" --skills ultimate-qa ultimate-qa-api
+python tools/install_skills.py --pack ultimate-qa --agent all --project "D:\My App" --skills ultimate-qa ultimate-qa-api --dry-run
+python tools/install_skills.py --pack ultimate-qa --agent all --project "D:\My App" --skills ultimate-qa ultimate-qa-api
 ```
 
 Project scope is the default. For availability across projects, choose user scope explicitly:
 
 ```powershell
-python tools/install_skills.py --pack ultimate-qa --agent codex --scope user --user-home "$env:USERPROFILE" --bundle all --dry-run
-python tools/install_skills.py --pack ultimate-qa --agent codex --scope user --user-home "$env:USERPROFILE" --bundle all
+python tools/install_skills.py --pack ultimate-qa --agent all --scope user --user-home "$env:USERPROFILE" --bundle all --dry-run
+python tools/install_skills.py --pack ultimate-qa --agent all --scope user --user-home "$env:USERPROFILE" --bundle all
 ```
 
-Codex copies go under `.agents/skills/`; Claude copies go under `.claude/skills/`. Refresh the agent's skill list after installation. Installing files does not run a skill or prove native discovery. See [INSTALL.md](INSTALL.md) for integrity checks, collisions and recovery.
+Codex copies go under `.agents/skills/`, Claude copies go under `.claude/skills/`, and Antigravity CLI shares `.agents/skills/` in project scope and uses `.gemini/antigravity-cli/skills/` in user scope. Refresh the agent's skill list after installation. Installing files does not run a skill or prove native discovery. See [INSTALL.md](INSTALL.md) for integrity checks, collisions and recovery.
 
 ## Uninstall and records
 

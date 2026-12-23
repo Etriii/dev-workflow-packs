@@ -252,6 +252,34 @@ raise SystemExit(install_skills.main(['--agent', 'both', '--project', sys.argv[2
         self.assertTrue((home / ".claude/skills/ultimate-qa-client/kit-location.txt").is_file())
         self.assertEqual(records.inventory(home)[1], 1)
 
+    def test_antigravity_cli_user_scope_lifecycle_and_rollback_cleans_nested_dirs(self):
+        home = self.base / "antigravity home"
+        home.mkdir()
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            self.assertEqual(install_skills.main(["--pack", "developer-skills", "--agent", "antigravity-cli", "--scope", "user",
+                                                  "--user-home", str(home), "--skills", "blocker-check", "--yes"]), 0)
+        target = home / ".gemini/antigravity-cli/skills/blocker-check"
+        self.assertTrue((target / "SKILL.md").is_file())
+        owners, sequence = records.inventory(home)
+        self.assertEqual(sequence, 1)
+        self.assertIn(".gemini/antigravity-cli/skills/blocker-check", owners)
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            self.assertEqual(install_skills.main(["--pack", "developer-skills", "--agent", "antigravity-cli", "--scope", "user",
+                                                  "--user-home", str(home), "--skills", "blocker-check", "--uninstall", "--yes"]), 0)
+        self.assertFalse(target.exists())
+        self.assertEqual(records.inventory(home), ({}, 2))
+        home_rollback = self.base / "antigravity rollback"
+        home_rollback.mkdir()
+        original = Path.rename
+        def fail_swap(path, destination):
+            if path.parent.name == "staged":
+                raise OSError("injected swap failure")
+            return original(path, destination)
+        with patch.object(Path, "rename", fail_swap), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            self.assertEqual(install_skills.main(["--pack", "developer-skills", "--agent", "antigravity-cli", "--scope", "user",
+                                                  "--user-home", str(home_rollback), "--skills", "blocker-check", "--yes"]), 1)
+        self.assertFalse((home_rollback / ".gemini").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,7 +13,7 @@ Output: Scoped improvements with concise verification in chat and no generated r
 
 ## Invocation
 
-These are agent-chat instructions, not terminal commands. Codex uses `$ultimate-ui-ux`; Claude Code uses `/ultimate-ui-ux`.
+These are agent-chat instructions, not terminal commands. Codex uses `$ultimate-ui-ux`; Claude Code and Antigravity CLI use `/ultimate-ui-ux`.
 
 | Request | Behavior |
 |---|---|

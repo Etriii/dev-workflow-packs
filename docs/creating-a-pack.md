@@ -45,7 +45,7 @@ Developer Skills retains validated schema-1 `metadata.toml` sidecars. A sidecar 
 
 Generate `SHA256SUMS` from exact payload bytes, one lowercase SHA256, two spaces, and a pack-relative path per file. List every selected skill file. Include pack-wide runtime support files too when skills depend on them. Exclude `SHA256SUMS` itself and generated caches. The QA manifest is an example of support-file coverage. Review changed hashes against the intended edits; the manifest is not a signature.
 
-The shared CLI discovers the requested pack directory without a registry or new dependency. Document and test both-agent installation, dry-run, idempotency, recorded uninstall, local-edit protection and helper/template resolution. Update the collection catalog and README. Keep payload bytes LF in Git. A new pack does not need a second transaction engine or a new installer service.
+The shared CLI discovers the requested pack directory without a registry or new dependency. Document and test multi-agent installation (Codex, Claude Code, and Antigravity CLI), dry-run, idempotency, recorded uninstall, local-edit protection and helper/template resolution. Update the collection catalog and README. Keep payload bytes LF in Git. A new pack does not need a second transaction engine or a new installer service.
 
 Also verify [external CLI discovery](NPX_INSTALLATION.md#verify-a-local-change), using the pack-specific source and `--skill '*' --agent codex --copy` for a complete pack. The external CLI does not use collection manifests, history or generated pointers. Document any persistent support-file location explicitly; never rely on its temporary source clone. Do not use `--all` as a Codex-only example because that flag selects all agents too.
 

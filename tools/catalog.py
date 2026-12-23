@@ -12,6 +12,56 @@ from skill_versions import version
 
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 ESSENTIAL = ("plan-review", "blocker-check", "phase-handoff", "completion-check")
+SINGLE_AGENTS = ("codex", "claude", "antigravity-cli")
+AGENT_CHOICES = ("codex", "claude", "antigravity-cli", "both", "all")
+
+
+def expand_agents(agent: str) -> tuple[str, ...]:
+    if agent == "both":
+        return ("codex", "claude")
+    if agent == "all":
+        return SINGLE_AGENTS
+    if agent in SINGLE_AGENTS:
+        return (agent,)
+    raise ValueError(f"Unsupported agent: {agent}")
+
+
+def agent_directory(agent: str, scope: str = "project") -> str:
+    if agent == "codex":
+        return ".agents"
+    if agent == "claude":
+        return ".claude"
+    if agent == "antigravity-cli":
+        return ".agents" if scope == "project" else ".gemini/antigravity-cli"
+    raise ValueError(f"Unsupported agent: {agent}")
+
+
+def target_directory(relative: str) -> str:
+    return relative.rsplit("/skills/", 1)[0]
+
+
+def unique_agent_targets(agents: tuple[str, ...], scope: str = "project") -> list[tuple[str, str]]:
+    """Deduplicate shared destinations (e.g., project .agents/skills for Codex and Antigravity CLI)."""
+    seen = set()
+    result = []
+    for agent in agents:
+        directory = agent_directory(agent, scope)
+        if directory in seen:
+            continue
+        seen.add(directory)
+        result.append((directory, agent))
+    return result
+
+
+def record_agent_for(relative: str, agents: tuple[str, ...]) -> str:
+    directory = target_directory(relative)
+    if directory == ".claude":
+        return "claude"
+    if directory == ".gemini/antigravity-cli":
+        return "antigravity-cli"
+    if directory == ".agents":
+        return "antigravity-cli" if agents == ("antigravity-cli",) else "codex"
+    raise ValueError(f"Unsupported skill destination: {relative}")
 
 
 @dataclass(frozen=True)
@@ -86,7 +136,7 @@ def validate_skill(root: Path) -> dict:
     if not isinstance(capabilities, list) or not capabilities or any(not isinstance(c, str) or not NAME.fullmatch(c) for c in capabilities):
         raise ValueError(f"Invalid capabilities: {root}")
     agents = metadata.get("compatible_agents")
-    if not isinstance(agents, list) or any(a not in ("codex", "claude") for a in agents):
+    if not isinstance(agents, list) or any(a not in SINGLE_AGENTS for a in agents):
         raise ValueError(f"Invalid compatible agents: {root}")
     if metadata.get("license_status") not in ("UNDECIDED", "PROPRIETARY") or metadata.get("provenance") not in ("local-authored", "local-with-third-party", "existing-pack"):
         raise ValueError(f"Unsupported license/provenance: {root}")

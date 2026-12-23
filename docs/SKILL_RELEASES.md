@@ -11,21 +11,21 @@ Install the [local CLI](DEV_PACKS_CLI.md) once. Node.js 22.20+ with npm and Pyth
 PowerShell, CMD or POSIX terminal, starting in any folder, configure an original source and agents. Substitute your real complete root for the example path:
 
 ```text
-dev-packs setup --source "D:\Tools\dev-workflow-packs" --agent both
+dev-packs setup --source "D:\Tools\dev-workflow-packs" --agent all
 ```
 
 Alternatively, configure the published repository using HTTPS:
 
 ```text
-dev-packs setup --source https://github.com/Etriii/dev-workflow-packs.git --agent both
+dev-packs setup --source https://github.com/Etriii/dev-workflow-packs.git --agent all
 ```
 
-These are alternatives. `--agent codex`, `claude` or `both` uses the CLI's own interface; it differs from npx's agent flags. Local sources read only the tags/commits already present in that checkout; the CLI does not fetch into it, switch its branch, pull Git or reset files. Obtain newer source/tags using your normal reviewed Git process. HTTPS lookup reads advertised tags from that exact URL and fetches exact commits into disposable storage, never the source checkout. It does not fall back to another source or a stale release cache after a lookup failure.
+These are alternatives. `--agent codex`, `claude`, `antigravity-cli`, `both`, or `all` uses the CLI's own interface; it differs from npx's agent flags (`--agent codex claude-code antigravity-cli`). Local sources read only the tags/commits already present in that checkout; the CLI does not fetch into it, switch its branch, pull Git or reset files. Obtain newer source/tags using your normal reviewed Git process. HTTPS lookup reads advertised tags from that exact URL and fetches exact commits into disposable storage, never the source checkout. It does not fall back to another source or a stale release cache after a lookup failure.
 
 An optional explicit source restriction accepts an existing tag or exact commit. Replace the example with a real tag:
 
 ```text
-dev-packs setup --source "D:\Tools\dev-workflow-packs" --ref implementation-plan/v0.9.0 --agent both
+dev-packs setup --source "D:\Tools\dev-workflow-packs" --ref implementation-plan/v0.9.0 --agent all
 ```
 
 This records the ref's exact commit; lookup remains restricted to releases at that commit. Reusing setup without a ref preserves a restriction for the same source. `--ref stable` explicitly clears the configured restriction for future installations. Existing installed skills retain their original source/ref and commit restriction; changing setup changes the catalog/new installations, not their provenance. A moved source ref is refused. URLs must be HTTPS Git roots, not tree/blob/download URLs; local sources must be complete collection roots, not pack directories. Sources/ref/channel are never silently migrated.
@@ -66,7 +66,7 @@ dev-packs unpin implementation-plan
 
 Every installation record includes skill identity/version, development/release kind, original source, source-ref restriction and commit, release tag/tag-object/exact commit, update policy, durable snapshot/digest and required pack support path. Scope, agents and exact destinations come from the same Markdown event/entry. Development records may contain the checkout HEAD as context but identify exact installed bytes by snapshot digest; metadata versions in a dirty tree are not published releases. Updating a development copy with no releases keeps local development behavior, subject to the same explicit source and local-edit protections.
 
-`--global` selects current-user skill scope; default is the current application. `--project <existing-root>` selects an application explicitly and conflicts with `--global`. `--agent codex|claude|both` filters destinations. With no saved selection, status/versions inspect both agents without asking; mutating operations use the first-use selection rules in the CLI guide. Named operations fail if no managed copy exists in that scope/agent selection. `add` can select multiple `name@version` values. Rollback/pin/unpin take one name; they do not accept `@version` (use `add` for explicit version selection).
+`--global` selects current-user skill scope; default is the current application. `--project <existing-root>` selects an application explicitly and conflicts with `--global`. `--agent codex|claude|antigravity-cli|both|all` filters destinations. With no saved selection, status/versions inspect all supported agents without asking; mutating operations use the first-use selection rules in the CLI guide. Named operations fail if no managed copy exists in that scope/agent selection. `add` can select multiple `name@version` values. Rollback/pin/unpin take one name; they do not accept `@version` (use `add` for explicit version selection).
 
 Skill mutations display versions, policies and destinations, then use the existing approval flow. `--yes` supplies explicit approval for automation; `--dry-run` previews without preferences, retained snapshots, history or installation writes. Policy operations need approval too. `--replace` belongs only to add/update and explicitly authorizes replacing saved/reviewed edits with a retained backup. Rollback and policy operations refuse modified, missing or differently owned copies. Repeating an unchanged install or policy writes no success event. Refresh agent sessions after file changes; these terminal commands never execute a skill's separate chat workflow.
 

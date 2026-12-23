@@ -8,14 +8,14 @@ Skill responses and generated reports are in English, including for Tagalog or B
 
 Installer prerequisites: Node.js 22.20+ with npm/npx, network access for a remote source, and Git for repository fallback. Runtime: an agent with readable application source and documents. Python 3.11+ supports checklist validation, exports, versioned saves and the recorded installer. A save inside a Git checkout needs Git to verify exclusion. PDF inspection may require host PDF tools, rendering or OCR. Report any unavailable methods. No other skill is required for basic review. On Windows, use PowerShell.
 
-**Direct project install, PowerShell from the target application folder.** Replace `D:\My App` with that folder. `--agent codex claude-code` selects both agents; choose one agent name if only one is wanted. `--copy` installs copies in project agent destinations.
+**Direct project install, PowerShell from the target application folder.** Replace `D:\My App` with that folder. `--agent codex claude-code antigravity-cli` selects Codex, Claude Code, and Antigravity CLI; choose one agent name if only one is wanted. `--copy` installs copies in project agent destinations.
 
 ```powershell
 Set-Location 'D:\My App'
 ```
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill request-review --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill request-review --agent codex claude-code antigravity-cli --copy
 ```
 
 Review the CLI selection/destination summary and any prompt. Verify the selected copies:
@@ -28,18 +28,18 @@ Test-Path '.agents/skills/request-review/SKILL.md'
 Test-Path '.claude/skills/request-review/SKILL.md'
 ```
 
-Refresh both agent sessions, open the application, then invoke `$request-review` in Codex chat or `/request-review` in Claude Code chat. Installation does not run a review. **Alternative global copied install**, PowerShell from any folder, uses `-g --copy` and the same selected source/ref:
+Refresh agent sessions, open the application, then invoke `$request-review` in Codex chat or `/request-review` in Claude Code or Antigravity CLI chat. Installation does not run a review. **Alternative global copied install**, PowerShell from any folder, uses `-g --copy` and the same selected source/ref:
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill request-review --agent codex claude-code -g --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill request-review --agent codex claude-code antigravity-cli -g --copy
 ```
 
-Verify global destinations shown by the CLI, normally under the profile's `.agents/skills/request-review/` and `.claude/skills/request-review/`, then refresh sessions. Remote commands use published files. Until this skill is published at that source, use the complete local checkout as the `add` source or the optional Python route; unpushed edits are not remotely available. Preserve the original source/ref when replacing a copy. See [npx source alternatives](../../../../docs/NPX_INSTALLATION.md#troubleshooting).
+Verify global destinations shown by the CLI, normally under the profile's `.agents/skills/request-review/` (shared by Codex and Antigravity CLI in CLI 1.7.4) and `.claude/skills/request-review/`, then refresh sessions. Remote commands use published files. Until this skill is published at that source, use the complete local checkout as the `add` source or the optional Python route; unpushed edits are not remotely available. Preserve the original source/ref when replacing a copy. See [npx source alternatives](../../../../docs/NPX_INSTALLATION.md#troubleshooting).
 
 For an unpublished local checkout, this is a **project install alternative** from the application folder. Replace `D:\Tools\dev-workflow-packs` with the complete checkout root containing `packs/`:
 
 ```powershell
-npx skills@1.7.4 add 'D:\Tools\dev-workflow-packs' --skill request-review --agent codex claude-code --copy
+npx skills@1.7.4 add 'D:\Tools\dev-workflow-packs' --skill request-review --agent codex claude-code antigravity-cli --copy
 ```
 
 **Optional recorded/offline Python install.** First [download and extract the complete ZIP or clone the repository](../../../../INSTALL.md#optional-local-copy-for-python-and-offline-use). Find its inner root containing `tools/` and `packs/`; `tools/install_skills.py` is a local file. PowerShell from that collection root, replacing both example paths, preview first:
@@ -49,16 +49,16 @@ Set-Location 'D:\Tools\dev-workflow-packs'
 ```
 
 ```powershell
-python tools/install_skills.py --pack developer-skills --agent both --project 'D:\My App' --skills request-review --dry-run
+python tools/install_skills.py --pack developer-skills --agent all --project 'D:\My App' --skills request-review --dry-run
 ```
 
 Then run the changing command separately after checking the preview:
 
 ```powershell
-python tools/install_skills.py --pack developer-skills --agent both --project 'D:\My App' --skills request-review
+python tools/install_skills.py --pack developer-skills --agent all --project 'D:\My App' --skills request-review
 ```
 
-Python uses `--agent both`; npx uses `--agent codex claude-code`. The Python installer records ownership, backups and Markdown operation history. Use the installer that owns an existing copy for update/removal; npx does not migrate Python ownership. See [replacement alternatives](../../../../INSTALL.md#existing-copies-and-replacement) and [removal](../../../../UNINSTALL.md).
+Python uses `--agent all` (or `--agent both` for Codex + Claude Code); npx uses `--agent codex claude-code antigravity-cli`. The Python installer records ownership, backups and Markdown operation history. Use the installer that owns an existing copy for update/removal; npx does not migrate Python ownership. See [replacement alternatives](../../../../INSTALL.md#existing-copies-and-replacement) and [removal](../../../../UNINSTALL.md).
 
 ### Update alternatives
 
@@ -118,7 +118,7 @@ $request-review --client --detailed
 $request-review --file
 ```
 
-Use `/request-review` with the same arguments in Claude Code. Existing accessible `.md` and `.txt` requirements are also accepted for new reviews; attached PDFs work when the host exposes them. A PDF plus additional chat instructions is one review, with both sources mapped. The agent inventories all relevant PDF pages and uses available text extraction, rendering, visual inspection or OCR; unreadable passages remain blockers. `--detailed` changes the report depth only. `--summary` uses an identified recorded review, applies eligible unanswered defaults and does not reassess code. `--client` and `--client --detailed` reuse recorded scope, evidence and answers without investigating again or applying new defaults. If no review or several plausible reviews exist, the agent asks for one or which one. Presentation/depth persists on natural follow-ups until changed; “show the details” in client mode retains client wording. Explicit `--client` selects the ordinary client view, `--client --detailed` selects its detailed view, and `--summary` selects the scope summary. The two client flags work in either order. To review a new document, use the ordinary document invocation first, then request client output.
+Use `/request-review` with the same arguments in Claude Code or Antigravity CLI. Existing accessible `.md` and `.txt` requirements are also accepted for new reviews; attached PDFs work when the host exposes them. A PDF plus additional chat instructions is one review, with both sources mapped. The agent inventories all relevant PDF pages and uses available text extraction, rendering, visual inspection or OCR; unreadable passages remain blockers. `--detailed` changes the report depth only. `--summary` uses an identified recorded review, applies eligible unanswered defaults and does not reassess code. `--client` and `--client --detailed` reuse recorded scope, evidence and answers without investigating again or applying new defaults. If no review or several plausible reviews exist, the agent asks for one or which one. Presentation/depth persists on natural follow-ups until changed; “show the details” in client mode retains client wording. Explicit `--client` selects the ordinary client view, `--client --detailed` selects its detailed view, and `--summary` selects the scope summary. The two client flags work in either order. To review a new document, use the ordinary document invocation first, then request client output.
 
 The review reads application code, guards/policies, tests, configuration and safe local evidence as relevant. It verifies routes, roles and current behavior rather than trusting page names. Ordinary default output is grouped by application area, each beginning with a four-column table: `ID — Request summary | Original request — verbatim | Finding | Recommendation / readiness`. In the original-request cell, every PDF quotation is immediately followed by its filename and physical page: `“Exact source wording.” — requirements.pdf, page 6`. Ordinary default, detailed and saved full reviews use the same placement; client output has its own block layout below. Request headings contain the ID and English summary; application routes appear in page/access details. A differing printed page label is recorded separately. Merged requests retain each original passage with its own source/page citation. Chat quotations end with `— chat feedback`; Markdown/text quotations identify their filename and an inspected section or line when available. An unknown PDF page is explicitly marked `Source page not verified`. Quotations keep their original language; excerpts and omissions are marked, material conditions are retained, and unavailable wording or pages are never invented.
 
@@ -346,7 +346,7 @@ Ordinary, detailed and summary chat reports suggest `--file` first. When a solut
 $plan-review Assess the reviewed requirements above against the application before implementation planning.
 ```
 
-Choose either action yourself. For `plan-review`, install the skill separately and use `/plan-review` in Claude Code. In the same chat it reuses the full reviewed requirements, evidence and decisions. In a fresh chat, give it the full `reviewed-requirements.md` handoff. The assessment covers proposed solutions, dependencies and readiness and stops before planning or implementation. If the scope still needs clarification, the request review keeps that clarification in the closing Q&A. See the [suggestion rules](references/review-workflow.md#next-step-suggestions).
+Choose either action yourself. For `plan-review`, install the skill separately and use `/plan-review` in Claude Code or Antigravity CLI. In the same chat it reuses the full reviewed requirements, evidence and decisions. In a fresh chat, give it the full `reviewed-requirements.md` handoff. The assessment covers proposed solutions, dependencies and readiness and stops before planning or implementation. If the scope still needs clarification, the request review keeps that clarification in the closing Q&A. See the [suggestion rules](references/review-workflow.md#next-step-suggestions).
 
 #### Sample input and outputs
 
@@ -435,7 +435,7 @@ For the implementation plan, point `implementation-plan` at the saved Markdown a
 $implementation-plan ".request-reviews/20261122T120000Z-submission-checklist-ab12cd34/v001/reviewed-requirements.md"
 ```
 
-Replace the example run folder with the actual returned path; Claude Code uses `/plan-review` or `/implementation-plan` respectively. In the same conversation, “Use this reviewed scope with implementation-plan” passes full recorded requirements, evidence, decisions and any plan-review findings. These skills must be installed separately; implementation-plan still asks its own phase-sizing and action questions. If unavailable, the full Markdown handoff remains usable later. Optional `bug-investigation` can deepen a defect investigation; `change-report` can describe changes after authorized implementation. Neither is a prerequisite.
+Replace the example run folder with the actual returned path; Claude Code and Antigravity CLI use `/plan-review` or `/implementation-plan` respectively. In the same conversation, “Use this reviewed scope with implementation-plan” passes full recorded requirements, evidence, decisions and any plan-review findings. These skills must be installed separately; implementation-plan still asks its own phase-sizing and action questions. If unavailable, the full Markdown handoff remains usable later. Optional `bug-investigation` can deepen a defect investigation; `change-report` can describe changes after authorized implementation. Neither is a prerequisite.
 
 ### Optional terminal state check
 

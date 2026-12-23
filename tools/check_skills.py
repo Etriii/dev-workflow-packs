@@ -96,7 +96,7 @@ def skill_update_commands(body: str, name: str) -> bool:
     updates = all(f"npx skills@1.7.4 update {name} --{scope}" in commands
                   for scope in ("project", "global"))
     global_copy = any(command.startswith("npx skills@1.7.4 add ") and
-                      command.endswith(f" --skill {name} --agent codex claude-code -g --copy")
+                      command.endswith(f" --skill {name} --agent codex claude-code antigravity-cli -g --copy")
                       for command in commands)
     return updates and global_copy
 

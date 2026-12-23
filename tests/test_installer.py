@@ -218,6 +218,26 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(self.run_install("--agent", "both", "--yes"), 0)
         self.assertEqual(catalog.digest(self.target()), catalog.digest(self.target(agent=".claude")))
 
+    def test_antigravity_cli_project_and_user_scope_with_all_agents(self):
+        self.assertEqual(self.run_install("--agent", "antigravity-cli", "--yes"), 0)
+        self.assertTrue((self.target() / "SKILL.md").is_file())
+        self.assertFalse(self.target(agent=".claude").exists())
+        self.assertEqual(self.run_install("--agent", "all", "--yes"), 0)
+        self.assertTrue((self.target(agent=".claude") / "SKILL.md").is_file())
+        home = self.base / "antigravity runtime home"
+        home.mkdir()
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            result = install_skills.main(["--agent", "all", "--scope", "user", "--user-home", str(home), "--skills", "blocker-check", "--yes"])
+        self.assertEqual(result, 0)
+        for relative in (".agents/skills/blocker-check", ".claude/skills/blocker-check", ".gemini/antigravity-cli/skills/blocker-check"):
+            self.assertEqual(catalog.digest(home / relative), catalog.digest(ROOT / "skills/blocker-check"))
+
+    def test_compatible_agents_metadata_accepts_antigravity_cli(self):
+        source = self.copy_source()
+        meta = source / "skills/blocker-check/metadata.toml"
+        meta.write_text(meta.read_text(encoding="utf-8").replace('["codex", "claude"]', '["codex", "claude", "antigravity-cli"]'), encoding="utf-8")
+        self.assertIn("antigravity-cli", catalog.validate_skill(source / "skills/blocker-check")["compatible_agents"])
+
     def test_essential_and_explicit_all_bundle(self):
         for bundle, expected in (("essential", set(catalog.ESSENTIAL)), ("all", NAMES)):
             with self.subTest(bundle=bundle), redirect_stdout(io.StringIO()):

@@ -9,12 +9,12 @@ import shutil
 import tempfile
 import uuid
 
-from catalog import NAME, digest, safe_path
+from catalog import AGENT_CHOICES, NAME, digest, safe_path
 from skill_versions import validate_release
 
 
 STATE = ".agent-skills"
-SKILL_TARGET = re.compile(r"\.(?:agents|claude|codex)/skills/[a-z0-9]+(?:-[a-z0-9]+)*")
+SKILL_TARGET = re.compile(r"(?:\.(?:agents|claude|codex)|\.gemini/antigravity-cli)/skills/[a-z0-9]+(?:-[a-z0-9]+)*")
 FIELDS = {"schema_version", "id", "status", "timestamp", "sequence", "operation", "pack", "agent", "scope", "root", "source", "manifest_sha256", "entries", "backup"}
 ENTRY_FIELDS = {"target", "action", "before", "after", "installed_record", "backup_path"}
 
@@ -53,7 +53,7 @@ def inventory(root: Path) -> tuple[dict, int]:
                 or fields.get("status") != "COMMITTED" or type(fields.get("sequence")) is not int
                 or fields["sequence"] < 1 or not isinstance(fields.get("pack"), str)
                 or not NAME.fullmatch(fields["pack"]) or fields.get("operation") not in (("install", "uninstall", "policy") if fields["schema_version"] == 2 else ("install", "uninstall"))
-                or fields.get("agent") not in ("codex", "claude", "both") or fields.get("scope") not in ("project", "user")
+                or fields.get("agent") not in AGENT_CHOICES or fields.get("scope") not in ("project", "user")
                 or not isinstance(fields.get("root"), str) or not isinstance(fields.get("entries"), list)
                 or not fields["entries"] or not isinstance(fields.get("timestamp"), str)
                 or (fields.get("backup") is not None and not isinstance(fields["backup"], str))):

@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import uuid
 
-from catalog import NAME, fingerprint, safe_path
+from catalog import AGENT_CHOICES, NAME, fingerprint, safe_path
 from skill_releases import source_name
 
 
@@ -34,7 +34,7 @@ def read_config() -> dict:
             or type(config["schema_version"]) is not int or config["schema_version"] != 2
             or not isinstance(config["source"], str) or (not config["source"].startswith("https://") and not Path(config["source"]).is_absolute())
             or (config["agent"] is not None and not isinstance(config["agent"], str))
-            or config["agent"] not in {None, "codex", "claude", "both"}):
+            or config["agent"] not in {None, *AGENT_CHOICES}):
         raise ValueError(f"Invalid CLI configuration; preserve and inspect {path}")
     source_name(config["source"])
     from skill_versions import OID

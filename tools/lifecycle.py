@@ -3,7 +3,7 @@
 from hashlib import sha256
 from pathlib import Path
 
-from catalog import ESSENTIAL, NAME, bundle, digest, files_in, fingerprint, safe_path
+from catalog import ESSENTIAL, NAME, agent_directory, bundle, digest, files_in, fingerprint, safe_path, target_directory, unique_agent_targets
 
 
 def scope_root(args) -> Path:
@@ -26,9 +26,9 @@ def selected_names(args, source, owners, agents) -> list[str]:
             raise ValueError("Essential belongs to developer-skills; select QA skills or --bundle all")
         names = list(ESSENTIAL)
     elif args.bundle == "all" and args.uninstall:
-        directories = {".agents" if agent == "codex" else ".claude" for agent in agents}
+        directories = {agent_directory(agent, args.scope) for agent in agents}
         names = sorted({Path(target).name for target, owner in owners.items()
-                        if owner["pack"] == args.pack and target.split("/")[0] in directories})
+                        if owner["pack"] == args.pack and target_directory(target) in directories})
     elif args.bundle == "all":
         names = sorted(p.name for p in (source / "skills").iterdir())
     else:
@@ -44,8 +44,7 @@ def plan(args, source, root, owners, agents, names):
     """Validate the whole selection before approval or any destination changes."""
     sources = {} if args.uninstall else bundle(source, names, args.expected_manifest_sha256)
     copies, additions, entries, guards = [], {}, [], {}
-    for agent in agents:
-        directory = ".agents" if agent == "codex" else ".claude"
+    for directory, _ in unique_agent_targets(agents, getattr(args, "scope", "project")):
         for name in names:
             relative = f"{directory}/skills/{name}"
             target = safe_path(root / relative)

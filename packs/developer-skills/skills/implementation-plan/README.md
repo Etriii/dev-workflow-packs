@@ -4,7 +4,7 @@ Plan a change from Markdown, PDF or chat, then hand off one complete task at a t
 
 ## Start in agent chat
 
-Use an installed skill in an existing project. Replace every angle-bracket placeholder with the actual source, project, package, task or skill name. These are agent-chat requests, not terminal commands; Claude Code uses /implementation-plan instead of $implementation-plan.
+Use an installed skill in an existing project. Replace every angle-bracket placeholder with the actual source, project, package, task or skill name. These are agent-chat requests, not terminal commands; Claude Code and Antigravity CLI use /implementation-plan instead of $implementation-plan.
 
 ~~~text
 $implementation-plan create "Add a compact report picker" --auto-commit
@@ -267,13 +267,13 @@ Set-Location '<project-path>'
 ```
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill implementation-plan --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill implementation-plan --agent codex claude-code antigravity-cli --copy
 ```
 
-This is project scope for Codex and Claude Code. For one agent, use `--agent codex` or `--agent claude-code`. Review the CLI's destination summary; expected copies include `.agents/skills/implementation-plan/SKILL.md`, its `scripts/`, `references/`, and `assets/config.json`, and the corresponding Claude skill location when selected. Refresh the agent session, then invoke the skill separately in chat. The remote command reads published files; local changes are available only from a local source until they are pushed. For a complete local checkout, replace `<collection-root>` with its path as the npx source:
+This is project scope for Codex, Claude Code, and Antigravity CLI. For one agent, use `--agent codex`, `--agent claude-code`, or `--agent antigravity-cli`. Review the CLI's destination summary; expected copies include `.agents/skills/implementation-plan/SKILL.md`, its `scripts/`, `references/`, and `assets/config.json`, and the corresponding Claude skill location when selected. Refresh the agent session, then invoke the skill separately in chat. The remote command reads published files; local changes are available only from a local source until they are pushed. For a complete local checkout, replace `<collection-root>` with its path as the npx source:
 
 ```powershell
-npx skills@1.7.4 add '<collection-root>' --skill implementation-plan --agent codex claude-code --copy
+npx skills@1.7.4 add '<collection-root>' --skill implementation-plan --agent codex claude-code antigravity-cli --copy
 ```
 
 This local-source command also starts from the target application folder. It installs the current local checkout, not a remote snapshot. A missing remote skill name means it has not been published there; do not silently switch sources. See the [npx guide](../../../../docs/NPX_INSTALLATION.md) for updates and removal. Use the installer that owns an existing copy.
@@ -283,14 +283,14 @@ This local-source command also starts from the target application folder. It ins
 First obtain the complete collection by the [ZIP or Git instructions](../../../../INSTALL.md#optional-local-copy-for-python-and-offline-use). Find its inner root containing `tools/` and `packs/`; `tools/install_skills.py` is a local script there, not a global command. Python 3.11+ is required. PowerShell, starting in that collection root, preview and install in separate commands; replace `<project-path>` with the target project:
 
 ```powershell
-python tools/install_skills.py --pack developer-skills --agent both --project '<project-path>' --skills implementation-plan --dry-run
+python tools/install_skills.py --pack developer-skills --agent all --project '<project-path>' --skills implementation-plan --dry-run
 ```
 
 ```powershell
-python tools/install_skills.py --pack developer-skills --agent both --project '<project-path>' --skills implementation-plan
+python tools/install_skills.py --pack developer-skills --agent all --project '<project-path>' --skills implementation-plan
 ```
 
-The preview changes nothing. The second command writes recorded project copies and retains installer ownership, backups and Markdown history. `--agent both` is specific to the Python installer; npx uses `--agent codex claude-code`. A prior Python-managed copy must be updated or removed through the Python installer, not implicitly migrated by npx. Installation itself creates no implementation package.
+The preview changes nothing. The second command writes recorded project copies and retains installer ownership, backups and Markdown history. `--agent all` (or `--agent both` for Codex + Claude Code) is specific to the Python installer; npx uses `--agent codex claude-code antigravity-cli`. A prior Python-managed copy must be updated or removed through the Python installer, not implicitly migrated by npx. Installation itself creates no implementation package.
 
 Read the [agent instructions](SKILL.md), [pack catalog](../../SKILL_CATALOG.md) and [collection installation guide](../../../../INSTALL.md).
 
@@ -314,25 +314,25 @@ For an existing **npx-managed global copy**, choose this alternative from any Po
 npx skills@1.7.4 update implementation-plan --global
 ```
 
-To retain copied Codex and Claude Code destinations, choose this selected global reinstall from any PowerShell folder instead of `update`. It uses the published repository's default branch; if the existing copy came from a local or pinned source, use that original source/ref instead:
+To retain copied Codex, Claude Code, and Antigravity CLI destinations, choose this selected global reinstall from any PowerShell folder instead of `update`. It uses the published repository's default branch; if the existing copy came from a local or pinned source, use that original source/ref instead:
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill implementation-plan --agent codex claude-code -g --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill implementation-plan --agent codex claude-code antigravity-cli -g --copy
 ```
 
-Check the CLI summary and installed destination. For `update`, look for updated, current, skipped or failed status; a skipped update is not success. Verify the intended installed file at the reported destination (for Codex project copies):
+Check the CLI summary and installed destination. For `update`, look for updated, current, skipped or failed status; a skipped update is not success. Verify the intended installed file at the reported destination (for Codex and Antigravity CLI project copies):
 
 ```powershell
 Test-Path '.agents/skills/implementation-plan/SKILL.md'
 ```
 
-For a Codex global copy, verify from any PowerShell folder:
+For a Codex or Antigravity CLI global copy (CLI 1.7.4 shares `.agents/skills/`), verify from any PowerShell folder:
 
 ```powershell
 Test-Path (Join-Path $env:USERPROFILE '.agents/skills/implementation-plan/SKILL.md')
 ```
 
-For Claude Code, check `.claude/skills/implementation-plan/SKILL.md` in the project or beneath `$env:USERPROFILE` for a global copy. Refresh the agent session before invoking the skill in chat. The updater does not forward explicit `--agent` or `--copy`. For copied global destinations use the selected `add` command above; for a project copy, repeat the matching `add` command in Install with its original source and scope. Python-managed copies use the [recorded replacement workflow](../../../../INSTALL.md#existing-copies-and-replacement), not this npx command. See [global scope, source and removal details](../../../../docs/NPX_INSTALLATION.md#updates-and-removal).
+For Claude Code, check `.claude/skills/implementation-plan/SKILL.md` in the project or beneath `$env:USERPROFILE` for a global copy; in CLI 1.7.4, Antigravity CLI shares `.agents/skills/implementation-plan/SKILL.md` with Codex in both project and global scope (confirm the exact destination printed in the CLI summary). Refresh the agent session before invoking the skill in chat. The updater does not forward explicit `--agent` or `--copy`. For copied global destinations use the selected `add` command above; for a project copy, repeat the matching `add` command in Install with its original source and scope. Python-managed copies use the [recorded replacement workflow](../../../../INSTALL.md#existing-copies-and-replacement), not this npx command. See [global scope, source and removal details](../../../../docs/NPX_INSTALLATION.md#updates-and-removal).
 
 ## Independent skill releases
 

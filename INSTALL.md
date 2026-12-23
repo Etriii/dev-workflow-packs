@@ -19,19 +19,19 @@ Replace `D:\My App` with your existing target project. Run each line separately:
 
 ```powershell
 Set-Location 'D:\My App'
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill system-settings --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill system-settings --agent codex claude-code antigravity-cli --copy
 ```
 
-This selects only `system-settings` for Codex and Claude Code in that project. Replace its name with another skill from the [catalog](SKILL_CATALOG.md). Review the selected source, names, agents, scope and destinations in the CLI summary. npm may ask to download the pinned CLI; the external installer can prompt too. These examples do not force approval. For one agent use `--agent codex` or `--agent claude-code`.
+This selects only `system-settings` for Codex, Claude Code, and Antigravity CLI in that project. Replace its name with another skill from the [catalog](SKILL_CATALOG.md). Review the selected source, names, agents, scope and destinations in the CLI summary. npm may ask to download the pinned CLI; the external installer can prompt too. These examples do not force approval. For one agent use `--agent codex`, `--agent claude-code`, or `--agent antigravity-cli`.
 
-From that same project folder, verify the requested copies:
+From that same project folder, verify the requested copies (Codex and Antigravity CLI share `.agents/skills/` at project scope):
 
 ```powershell
 Test-Path '.agents/skills/system-settings/SKILL.md'
 Test-Path '.claude/skills/system-settings/SKILL.md'
 ```
 
-Expect `True` for both. Refresh the coding-agent session, open the application, then type the skill's chat request, for example `$system-settings scan`. Installation does not execute the skill. For global availability, add `-g` to the npx command intentionally and verify the absolute destinations in its summary instead of the project-relative checks.
+Expect `True` for both. Refresh the coding-agent session, open the application, then type the skill's chat request, for example `$system-settings scan` in Codex or `/system-settings scan` in Claude Code or Antigravity CLI. Installation does not execute the skill. For global availability, add `-g` to the npx command intentionally and verify the absolute destinations in its summary (in CLI 1.7.4, Codex and Antigravity CLI share `$env:USERPROFILE\.agents\skills\system-settings\SKILL.md`, while Claude Code uses `$env:USERPROFILE\.claude\skills\system-settings\SKILL.md`) instead of the project-relative checks.
 
 Remote commands use the published source; local unpushed changes are not available through them. Use `npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --list` to inspect published names. See the [npx guide](docs/NPX_INSTALLATION.md) for complete packs, scope, [troubleshooting](docs/NPX_INSTALLATION.md#troubleshooting), and update/removal ownership. No curl-to-shell installer is shipped; curl below downloads an archive without executing it.
 
@@ -41,7 +41,7 @@ Remote commands use the published source; local unpushed changes are not availab
 
 Release-aware CLI installations use independent skill tags, retain exact original source/commit and support snapshots, and support pinning/rollback. See the [complete version selection and status contract](docs/SKILL_RELEASES.md) for Git prerequisites, `add skill@version`, `versions`, `rollback`, `pin`/`unpin`, project/global options and checkbox approval. Status is read-only without a TTY. Existing npx and schema-1 Python ownership are never silently migrated; update their copies using the owning installer or deliberately remove before a new release installation.
 
-For a one-time installed command with local updates and recorded removal, use the [dev-packs CLI guide](docs/DEV_PACKS_CLI.md). This alternative requires Node.js 22.20+ with npm, Python 3.11+ and a complete local checkout/ZIP acquired using the steps below. From that collection root, `npm.cmd install --global . --install-links` installs the command; `dev-packs setup --source . --agent both` remembers the local source and agents. Use `npm` on Linux/macOS. No registry publication is claimed.
+For a one-time installed command with local updates and recorded removal, use the [dev-packs CLI guide](docs/DEV_PACKS_CLI.md). This alternative requires Node.js 22.20+ with npm, Python 3.11+ and a complete local checkout/ZIP acquired using the steps below. From that collection root, `npm.cmd install --global . --install-links` installs the command; `dev-packs setup --source . --agent all` remembers the local source and all three agents (or use `codex`, `claude`, `antigravity-cli`, or `both`). Use `npm` on Linux/macOS. No registry publication is claimed.
 
 From the application folder, `dev-packs add <skill-name>` installs a listed skill and `dev-packs update` updates recorded copies from the selected local source. Replace the placeholder with a real name from `dev-packs list`. Skill scope defaults to the current application; `--global` selects user scope. The guide covers prerequisites, verification/session refresh, dry runs, complete packs, agent choices, npm self-update and `dev-packs uninstall`. This shares Python ownership/history and retains durable QA snapshots; it does not migrate npx-managed copies.
 
@@ -90,7 +90,7 @@ For unpublished local changes, you may also use the complete local copy as an np
 
 ```powershell
 Set-Location 'D:\My App'
-npx skills@1.7.4 add 'D:\Tools\dev-workflow-packs' --skill system-settings --agent codex claude-code --copy
+npx skills@1.7.4 add 'D:\Tools\dev-workflow-packs' --skill system-settings --agent codex claude-code antigravity-cli --copy
 ```
 
 Replace the source with the actual extracted/cloned root. This local-source alternative does require a local copy; the ordinary GitHub npx route above does not require you to acquire one manually.
@@ -106,24 +106,24 @@ Keep the collection root and destination application distinct: source scripts ru
 ```powershell
 python tools/install_skills.py --pack developer-skills --list
 python tools/install_skills.py --pack ultimate-qa --list
-python tools/install_skills.py --pack developer-skills --agent both --project "D:\My App" --skills blocker-check phase-handoff --dry-run
-python tools/install_skills.py --pack developer-skills --agent both --project "D:\My App" --skills blocker-check phase-handoff
+python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --skills blocker-check phase-handoff --dry-run
+python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --skills blocker-check phase-handoff
 ```
 
 Selection is explicit: `--skills <names...>`, `--bundle essential` (four developer skills), or `--bundle all` (the selected pack only). Essential contains plan-review, blocker-check, phase-handoff and completion-check. `--pack` defaults to developer-skills for the previous developer CLI; new commands should name the pack.
 
-| Scope | Required arguments | Codex | Claude | Records |
-|---|---|---|---|---|
-| Project (default) | `--project <existing-root>` | `<root>/.agents/skills/<name>` | `<root>/.claude/skills/<name>` | `<root>/.agent-skills/history/` |
-| User | `--scope user --user-home <existing-home>` | `<home>/.agents/skills/<name>` | `<home>/.claude/skills/<name>` | `<home>/.agent-skills/history/` |
+| Scope | Required arguments | Codex | Claude | Antigravity CLI | Records |
+|---|---|---|---|---|---|
+| Project (default) | `--project <existing-root>` | `<root>/.agents/skills/<name>` | `<root>/.claude/skills/<name>` | `<root>/.agents/skills/<name>` (shared with Codex) | `<root>/.agent-skills/history/` |
+| User | `--scope user --user-home <existing-home>` | `<home>/.agents/skills/<name>` | `<home>/.claude/skills/<name>` | `<home>/.gemini/antigravity-cli/skills/<name>` | `<home>/.agent-skills/history/` |
 
-`--agent` accepts codex, claude or both. The installer does not discover custom configuration homes or search legacy `.codex/skills` paths. Confirm your runtime's configured discovery location. The target root must already exist. It must be disjoint from the pack source; the tool never creates an application or Git repository. QA execution separately requires the application's Git root.
+`--agent` accepts `codex`, `claude`, `antigravity-cli`, `both` (Codex + Claude Code), or `all` (Codex + Claude Code + Antigravity CLI). At project scope, selecting `all` writes the shared `.agents/skills/<name>` destination once alongside `.claude/skills/<name>`. At user scope, all three destinations are distinct. The installer does not discover custom configuration homes or search legacy `.codex/skills` paths. Confirm your runtime's configured discovery location. The target root must already exist. It must be disjoint from the pack source; the tool never creates an application or Git repository. QA execution separately requires the application's Git root.
 
 For a user install:
 
 ```powershell
-python tools/install_skills.py --pack ultimate-qa --agent both --scope user --user-home "$env:USERPROFILE" --skills ultimate-qa ultimate-qa-client --dry-run
-python tools/install_skills.py --pack ultimate-qa --agent both --scope user --user-home "$env:USERPROFILE" --skills ultimate-qa ultimate-qa-client
+python tools/install_skills.py --pack ultimate-qa --agent all --scope user --user-home "$env:USERPROFILE" --skills ultimate-qa ultimate-qa-client --dry-run
+python tools/install_skills.py --pack ultimate-qa --agent all --scope user --user-home "$env:USERPROFILE" --skills ultimate-qa ultimate-qa-client
 ```
 
 Review the displayed destinations and hashes, then type `y`. `--yes` approves that local operation for reviewed automation. `--dry-run` never writes destination files or records, even with `--yes`. Exit codes: 0 success/unchanged/preview; 1 validation or filesystem failure; 2 cancellation or argument parsing failure.
@@ -154,8 +154,8 @@ All selected copies and their Markdown record stage before changes begin. A shar
 After confirming the interrupted process has stopped:
 
 ```powershell
-python tools/install_skills.py --agent both --project "D:\My App" --recover --dry-run
-python tools/install_skills.py --agent both --project "D:\My App" --recover
+python tools/install_skills.py --agent all --project "D:\My App" --recover --dry-run
+python tools/install_skills.py --agent all --project "D:\My App" --recover
 ```
 
 Recovery rolls back prepared operations, including their records, or finishes backup archival for committed operations. Changed destinations/backups and malformed journals require inspection; preserve them. A command can return 1 after commit if archival fails: its record is already committed, and `--recover` finishes cleanup. Process interruption is tested; power-loss durability is not claimed.

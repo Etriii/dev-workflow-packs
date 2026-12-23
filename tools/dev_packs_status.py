@@ -6,7 +6,7 @@ import json
 import sys
 import tomllib
 
-from catalog import NAME, digest, safe_path
+from catalog import NAME, digest, expand_agents, safe_path, unique_agent_targets
 from dev_packs_installs import Selection, Session, apply_selections, verify_retained
 from records import inventory
 from skill_releases import Unavailable
@@ -25,7 +25,7 @@ def installed_version(target: Path) -> str:
         return "unknown"
 
 
-def collect(root, agents, config, session):
+def collect(root, agents, scope, config, session):
     errors, catalog, owners, lock_names = [], {}, {}, set()
     blocked = safe_path(root / TRANSACTION).exists()
     catalog_known = False
@@ -51,10 +51,11 @@ def collect(root, agents, config, session):
     except (OSError, ValueError) as error:
         errors.append(f"npx ownership unavailable: {error}")
         blocked = True
+    targets = unique_agent_targets(agents, scope)
     names = set(catalog) | {Path(relative).name for relative in owners}
-    for agent in agents:
+    for directory, agent in targets:
         try:
-            folder = safe_path(root / (".agents" if agent == "codex" else ".claude") / "skills")
+            folder = safe_path(root / directory / "skills")
             if folder.exists():
                 names.update(path.name for path in folder.iterdir() if NAME.fullmatch(path.name) and len(path.name) <= 64)
         except (OSError, ValueError) as error:
@@ -62,19 +63,20 @@ def collect(root, agents, config, session):
             blocked = True
     rows = []
     for name in sorted(names):
-        for agent in agents:
-            target = root / (".agents" if agent == "codex" else ".claude") / "skills" / name
+        for directory, agent in targets:
+            agent_label = "codex+antigravity-cli" if scope == "project" and directory == ".agents" and "codex" in agents and "antigravity-cli" in agents else agent
+            target = root / directory / "skills" / name
             try:
                 safe_path(target)
             except (OSError, ValueError) as error:
-                rows.append(dict(name=name, agent=agent, target=target, pack=catalog.get(name), installed="unknown",
+                rows.append(dict(name=name, agent=agent, agent_label=agent_label, target=target, pack=catalog.get(name), installed="unknown",
                                  available="unknown", state="Locally modified or unmanaged", detail=str(error),
                                  owner=None, release=None, source=None, eligible=False))
                 continue
             relative = target.relative_to(root).as_posix()
             owner = owners.get(relative)
             info = owner.get("release") if owner else None
-            row = dict(name=name, agent=agent, target=target, removed=catalog_known and name not in catalog, pack=owner["pack"] if owner else catalog.get(name),
+            row = dict(name=name, agent=agent, agent_label=agent_label, target=target, removed=catalog_known and name not in catalog, pack=owner["pack"] if owner else catalog.get(name),
                        installed=info["version"] if info else installed_version(target) if target.exists() else "-",
                        available="unknown", state="Not installed", detail="", owner=owner,
                        release=None, source=None, eligible=False)
@@ -145,7 +147,7 @@ def display(rows, root, scope, errors):
     print("Skill | Installed | Latest compatible stable | Scope/agent | Status")
     for row in rows:
         name = row["name"] + (" (removed from catalog)" if row.get("removed") else "")
-        print(f"{name} | {row['installed']} | {row['available']} | {scope}/{row['agent']} | {row['state']}")
+        print(f"{name} | {row['installed']} | {row['available']} | {scope}/{row['agent_label']} | {row['state']}")
         if row["detail"]:
             print(f"  {row['detail']}")
     for error in errors:
@@ -156,10 +158,11 @@ def status(args, config, *, approve, reject_npx):
     root = safe_path(Path.home() if args.global_scope else (args.project or Path.cwd()))
     if not root.is_dir():
         raise ValueError("Status requires an existing application/home directory")
-    chosen_agent = args.agent or config["agent"] or "both"
-    agents = ("codex", "claude") if chosen_agent == "both" else (chosen_agent,)
+    scope = "user" if args.global_scope else "project"
+    chosen_agent = args.agent or config["agent"] or "all"
+    agents = expand_agents(chosen_agent)
     with Session() as session:
-        rows, errors = collect(root, agents, config, session)
+        rows, errors = collect(root, agents, scope, config, session)
         if args.pack:
             rows = [row for row in rows if row["pack"] == args.pack]
         display(rows, root, "global" if args.global_scope else "project", errors)
@@ -176,8 +179,8 @@ def status(args, config, *, approve, reject_npx):
         names = sorted(groups)
         for name in names:
             for row in groups[name]:
-                print(f"Update destination: {name} ({row['agent']}) -> {row['target']}")
-        labels = [name + "  " + "; ".join(f"{row['installed']} -> {row['available']} ({row['agent']})" for row in groups[name])
+                print(f"Update destination: {name} ({row['agent_label']}) -> {row['target']}")
+        labels = [name + "  " + "; ".join(f"{row['installed']} -> {row['available']} ({row['agent_label']})" for row in groups[name])
                   for name in names]
         picked = choose(labels)
         if picked is None:

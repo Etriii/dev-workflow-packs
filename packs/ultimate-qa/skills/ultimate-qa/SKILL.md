@@ -11,7 +11,7 @@ Use the application opened in the agent session as the target. Resolve its absol
 
 Locate the kit using `ULTIMATE_QA_KIT`, adjacent `qa-template/`, or this skill's `kit-location.txt`. Read its `README.md`, `01_QA_AGENT_PROMPT.md`, `02_QA_CHECKLIST.md`, and relevant guides. Read [references/session-workflow.md](references/session-workflow.md) for coverage records, helper commands, completion gates, and handoffs.
 
-In Codex use `$ultimate-qa`; in Claude Code use `/ultimate-qa`. These are agent chat commands, not terminal commands.
+In Codex use `$ultimate-qa`; in Claude Code and Antigravity CLI use `/ultimate-qa`. These are agent chat commands, not terminal commands.
 
 ## Command boundary
 

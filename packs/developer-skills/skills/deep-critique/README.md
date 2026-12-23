@@ -24,25 +24,25 @@ For an existing **npx-managed global copy**, choose this alternative from any Po
 npx skills@1.7.4 update deep-critique --global
 ```
 
-To retain copied Codex and Claude Code destinations, choose this selected global reinstall from any PowerShell folder instead of `update`. It uses the published repository's default branch; if the existing copy came from a local or pinned source, use that original source/ref instead:
+To retain copied Codex, Claude Code, and Antigravity CLI destinations, choose this selected global reinstall from any PowerShell folder instead of `update`. It uses the published repository's default branch; if the existing copy came from a local or pinned source, use that original source/ref instead:
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill deep-critique --agent codex claude-code -g --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill deep-critique --agent codex claude-code antigravity-cli -g --copy
 ```
 
-Check the CLI summary and installed destination. For `update`, look for updated, current, skipped or failed status; a skipped update is not success. Verify the intended installed file at the reported destination (for Codex project copies):
+Check the CLI summary and installed destination. For `update`, look for updated, current, skipped or failed status; a skipped update is not success. Verify the intended installed file at the reported destination (for Codex and Antigravity CLI project copies):
 
 ```powershell
 Test-Path '.agents/skills/deep-critique/SKILL.md'
 ```
 
-For a Codex global copy, verify from any PowerShell folder:
+For a Codex or Antigravity CLI global copy (CLI 1.7.4 shares `.agents/skills/`), verify from any PowerShell folder:
 
 ```powershell
 Test-Path (Join-Path $env:USERPROFILE '.agents/skills/deep-critique/SKILL.md')
 ```
 
-For Claude Code, check `.claude/skills/deep-critique/SKILL.md` in the project or beneath `$env:USERPROFILE` for a global copy. Refresh the agent session before invoking the skill in chat. The updater does not forward explicit `--agent` or `--copy`. For copied global destinations use the selected `add` command above; for a project copy, repeat the matching `add` command in Install with its original source and scope. Python-managed copies use the [recorded replacement workflow](../../../../INSTALL.md#existing-copies-and-replacement), not this npx command. See [global scope, source and removal details](../../../../docs/NPX_INSTALLATION.md#updates-and-removal).
+For Claude Code, check `.claude/skills/deep-critique/SKILL.md` in the project or beneath `$env:USERPROFILE` for a global copy; in CLI 1.7.4, Antigravity CLI shares `.agents/skills/deep-critique/SKILL.md` with Codex in both project and global scope (confirm the exact destination printed in the CLI summary). Refresh the agent session before invoking the skill in chat. The updater does not forward explicit `--agent` or `--copy`. For copied global destinations use the selected `add` command above; for a project copy, repeat the matching `add` command in Install with its original source and scope. Python-managed copies use the [recorded replacement workflow](../../../../INSTALL.md#existing-copies-and-replacement), not this npx command. See [global scope, source and removal details](../../../../docs/NPX_INSTALLATION.md#updates-and-removal).
 
 
 ## Use
@@ -88,7 +88,7 @@ $deep-critique Compare these proposals. Prioritize cost and clarity.
 $deep-critique Roast this draft, but keep the report short.
 ```
 
-In Claude Code use `/deep-critique`. These are agent chat instructions, not terminal commands. The agent interprets the subject and natural language; the included helper canonicalizes the selected modes and manages report files.
+In Claude Code and Antigravity CLI use `/deep-critique`. These are agent chat instructions, not terminal commands. The agent interprets the subject and natural language; the included helper canonicalizes the selected modes and manages report files.
 
 ## Saved reports and reruns
 
@@ -131,10 +131,10 @@ PowerShell: replace `D:\My App` with your existing target application, then run 
 
 ```powershell
 Set-Location 'D:\My App'
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill deep-critique --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill deep-critique --agent codex claude-code antigravity-cli --copy
 ```
 
-This selects only `deep-critique` for Codex and Claude Code in the current project. Review the selected source, agents, scope and destinations in the CLI summary. npm may ask to download the pinned CLI; the skill installer may also prompt. These examples do not force noninteractive approval.
+This selects only `deep-critique` for Codex, Claude Code, and Antigravity CLI in the current project. Review the selected source, agents, scope and destinations in the CLI summary. npm may ask to download the pinned CLI; the skill installer may also prompt. These examples do not force noninteractive approval.
 
 Still in the application folder, confirm the project copies:
 
@@ -143,15 +143,15 @@ Test-Path '.agents/skills/deep-critique/SKILL.md'
 Test-Path '.claude/skills/deep-critique/SKILL.md'
 ```
 
-Both should return `True` for the two-agent project install. Refresh the coding-agent session, then use the chat requests in this README. Installation copies instructions; it does not run the skill.
+Both should return `True` for the project install (Codex and Antigravity CLI share `.agents/skills/`). Refresh the coding-agent session, then use the chat requests in this README. Installation copies instructions; it does not run the skill.
 
-For one agent, replace `--agent codex claude-code` with `--agent codex` or `--agent claude-code`. For an intended global installation across projects, choose this alternative command after the same prerequisites; do not run both scope examples unless you want both copies:
+For one agent, replace `--agent codex claude-code antigravity-cli` with `--agent codex`, `--agent claude-code`, or `--agent antigravity-cli`. For an intended global installation across projects, choose this alternative command after the same prerequisites; do not run both scope examples unless you want both copies:
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill deep-critique --agent codex claude-code -g --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill deep-critique --agent codex claude-code antigravity-cli -g --copy
 ```
 
-Global destinations are shown by the CLI; the project-relative `Test-Path` checks above do not verify global copies. Remote URLs install published files, so local unpushed changes are not included. PowerShell execution-policy errors can use `npx.cmd` instead of `npx`; see [troubleshooting](../../../../docs/NPX_INSTALLATION.md#troubleshooting) for missing tools, names, network access and refresh issues.
+Global destinations are shown by the CLI (in CLI 1.7.4, Codex and Antigravity CLI share `$env:USERPROFILE\.agents\skills`, while Claude Code uses `$env:USERPROFILE\.claude\skills`); the project-relative `Test-Path` checks above do not verify global copies. Remote URLs install published files, so local unpushed changes are not included. PowerShell execution-policy errors can use `npx.cmd` instead of `npx`; see [troubleshooting](../../../../docs/NPX_INSTALLATION.md#troubleshooting) for missing tools, names, network access and refresh issues.
 
 ### Optional recorded or offline installation with Python
 
@@ -162,11 +162,11 @@ PowerShell: replace `D:\Tools\dev-workflow-packs` with that actual collection ro
 ```powershell
 Set-Location 'D:\Tools\dev-workflow-packs'
 python --version
-python tools/install_skills.py --pack developer-skills --agent both --project "D:\My App" --skills deep-critique --dry-run
-python tools/install_skills.py --pack developer-skills --agent both --project "D:\My App" --skills deep-critique
+python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --skills deep-critique --dry-run
+python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --skills deep-critique
 ```
 
-The first installer command previews and writes nothing. The second requests the existing confirmation and performs the copy with operation records. Run them separately. Python uses `--agent both`; npx uses `--agent codex claude-code`. For Python-only Codex or Claude choose `--agent codex` or `--agent claude`. User-scope options are in the [installation guide](../../../../INSTALL.md#choose-a-pack-agent-and-scope).
+The first installer command previews and writes nothing. The second requests the existing confirmation and performs the copy with operation records. Run them separately. Python uses `--agent all` (or `--agent both` for Codex + Claude Code); npx uses `--agent codex claude-code antigravity-cli`. For one Python agent choose `--agent codex`, `--agent claude`, or `--agent antigravity-cli`. User-scope options are in the [installation guide](../../../../INSTALL.md#choose-a-pack-agent-and-scope).
 
 Use the installer that owns an existing copy for updates/removal; npx and Python maintain different records and protections. Preserve local edits before replacement. See the [pack guide](../../README.md), [npx lifecycle](../../../../docs/NPX_INSTALLATION.md#updates-and-removal), and [recorded removal guide](../../../../UNINSTALL.md).
 

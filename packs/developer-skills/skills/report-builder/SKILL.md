@@ -13,7 +13,7 @@ Output: An evidence-linked report inventory, specifications, authorized implemen
 
 ## Commands and scope
 
-These are agent-chat commands, not executable shell commands. In Codex use `$report-builder`; in Claude Code use `/report-builder`.
+These are agent-chat commands, not executable shell commands. In Codex use `$report-builder`; in Claude Code and Antigravity CLI use `/report-builder`.
 
 | Command | Behavior |
 |---|---|
@@ -23,7 +23,7 @@ These are agent-chat commands, not executable shell commands. In Codex use `$rep
 | `verify <report-or-scope>` | Verify existing reporting against its agreed specification. Report gaps without expanding into implementation. |
 | `help` | Explain commands, required input, and evidence limits with copyable examples, without edits. |
 
-Use `$report-builder .` in Codex or `/report-builder .` in Claude Code. When these instructions are loaded, recognize plain `report-build .` as the same chat request. The supported installed skill name is `report-builder`. Bare invocation, `scan`, and `scan .` also scan the whole identified application. Use an explicitly supplied application path when present. If no target can be inferred, or multiple applications are plausible, ask which application to inspect. `.` is a scan shortcut only. For example, `build .` needs a named scope or explicit whole-project build wording. Plans and builds always use detailed reporting. Accept `--detail detailed` on older `plan` and `build` prompts as a redundant legacy spelling. For `--detail mid`, other unsupported options, or ambiguous combinations, show the corrected request and stop before edits. Natural-language implementation requests already authorize their stated scope; commands are not an extra approval gate.
+Use `$report-builder .` in Codex or `/report-builder .` in Claude Code or Antigravity CLI. When these instructions are loaded, recognize plain `report-build .` as the same chat request. The supported installed skill name is `report-builder`. Bare invocation, `scan`, and `scan .` also scan the whole identified application. Use an explicitly supplied application path when present. If no target can be inferred, or multiple applications are plausible, ask which application to inspect. `.` is a scan shortcut only. For example, `build .` needs a named scope or explicit whole-project build wording. Plans and builds always use detailed reporting. Accept `--detail detailed` on older `plan` and `build` prompts as a redundant legacy spelling. For `--detail mid`, other unsupported options, or ambiguous combinations, show the corrected request and stop before edits. Natural-language implementation requests already authorize their stated scope; commands are not an extra approval gate.
 
 Scan and plan stay in chat by default and can save the review or specification when requested. Both leave application code, runtime exports, permissions and dependencies alone. Build only selected reports and their required integration. Do not implement every discovered candidate, alter unrelated workflows, or deploy, publish, install globally, commit, or change branches without task authorization.
 
@@ -40,7 +40,7 @@ Recognize this as an explicit broad build scope, not a read-only scan or an ambi
 $report-builder build all clearly justified missing reports across this project
 ```
 
-Claude Code uses `/report-builder` with the same scope. It uses the existing `build` command with a natural-language scope; do not require a separate `auto` command, `--auto` flag, preceding scan/plan, or routine approval between discovery and implementation.
+Claude Code and Antigravity CLI use `/report-builder` with the same scope. It uses the existing `build` command with a natural-language scope; do not require a separate `auto` command, `--auto` flag, preceding scan/plan, or routine approval between discovery and implementation.
 
 Within the identified application, scan and classify candidates using the discovery reference, specify eligible gaps, implement them and their necessary shared reporting infrastructure, and verify the result in one session. Required and Recommended gaps are eligible only when their purpose/audience, source data, metric meaning, and access boundaries are established. The whole-project scope authorizes that evidence-based selection; do not require the user to name every discovered eligible report individually. Covered reports are reused. Unknown and Unnecessary candidates are recorded with reasons, not automatically implemented. If nothing qualifies, explain the no-change result with coverage evidence.
 

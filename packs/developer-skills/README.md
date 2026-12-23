@@ -16,15 +16,15 @@ Recommended route: install Node.js 22.20+ with npm/npx, ensure Git is available 
 
 ```powershell
 Set-Location 'D:\My App'
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill system-settings --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill system-settings --agent codex claude-code antigravity-cli --copy
 ```
 
-Expected result: only system-settings is selected for Codex and Claude Code, with `.agents/skills/system-settings/SKILL.md` and `.claude/skills/system-settings/SKILL.md` under the application. Review the CLI summary, refresh the agent session, then use `$system-settings scan` or `/system-settings scan` in agent chat. For one agent choose `--agent codex` or `--agent claude-code`; add `-g` only for intended global availability.
+Expected result: only system-settings is selected for Codex, Claude Code, and Antigravity CLI, with `.agents/skills/system-settings/SKILL.md` (shared by Codex and Antigravity CLI) and `.claude/skills/system-settings/SKILL.md` (Claude Code) under the application. Review the CLI summary, refresh the agent session, then use `$system-settings scan` in Codex or `/system-settings scan` in Claude Code or Antigravity CLI chat. For one agent choose `--agent codex`, `--agent claude-code`, or `--agent antigravity-cli`; add `-g` only for intended global availability (in CLI 1.7.4, global Codex and Antigravity CLI copies share `~/.agents/skills/`).
 
 For all Developer Skills published at that remote source, run this separate selection from the same application folder:
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs/tree/main/packs/developer-skills --skill '*' --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs/tree/main/packs/developer-skills --skill '*' --agent codex claude-code antigravity-cli --copy
 ```
 
 Quote `'*'` and use this pack-specific source to avoid selecting other packs. Remote commands use published files; an unpushed local change is not installed from GitHub. The [npx guide](../../docs/NPX_INSTALLATION.md) gives prerequisite checks, expected files, troubleshooting, scope, updates and removal. External installs do not write this collection's Markdown operation history.
@@ -35,8 +35,8 @@ This is the optional recorded/offline alternative. Obtain the complete collectio
 
 ```powershell
 python tools/install_skills.py --pack developer-skills --list
-python tools/install_skills.py --pack developer-skills --agent both --project "D:\My App" --bundle essential --dry-run
-python tools/install_skills.py --pack developer-skills --agent both --project "D:\My App" --bundle essential
+python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --bundle essential --dry-run
+python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --bundle essential
 ```
 
 Essential contains plan-review, blocker-check, phase-handoff and completion-check. Use `--skills blocker-check` for one or `--bundle all` explicitly for all 35. Installation executes no skill. The pack-local `tools/install_skills.py` is an entry point to the same collection tool.
@@ -85,7 +85,7 @@ Read [SKILL_CATALOG.md](SKILL_CATALOG.md) for selection and [docs/SKILL_STANDARD
 | [verify-and-stop](skills/verify-and-stop/README.md) | Verify acceptance conditions without adding implementation scope. |
 | [version-manager](skills/version-manager/README.md) | Plan and record a development-plan version transition while preserving accepted history. |
 
-Invoke skills in agent chat with `$blocker-check` in Codex or `/blocker-check` in Claude Code, followed by the scope and relevant files. Refresh the agent session after installation. Reviews do not authorize implementation unless that skill's explicit scope and the user's instruction provide it.
+Invoke skills in agent chat with `$blocker-check` in Codex or `/blocker-check` in Claude Code or Antigravity CLI, followed by the scope and relevant files. Refresh the agent session after installation. Reviews do not authorize implementation unless that skill's explicit scope and the user's instruction provide it.
 
 Implementation plans distinguish functional prerequisites, task acceptance, combined/release gates and baseline uncertainty. Later execution establishes the smallest useful baseline and groups failures by root cause; outside-scope inherited repairs get one bounded stabilization request. New plans cannot claim readiness with unowned inherited progression blockers. Saved packages retain their gates and authority; handoffs distinguish newly executed proof from historical evidence.
 

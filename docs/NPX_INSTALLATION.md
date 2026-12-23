@@ -21,39 +21,39 @@ Remote installation needs npm/GitHub connectivity and any access required for th
 
 ## Individual skills
 
-For a project install, change to the existing application folder first. This example selects only system-settings for both agents:
+For a project install, change to the existing application folder first. This example selects only system-settings for Codex, Claude Code, and Antigravity CLI:
 
 ```powershell
 Set-Location 'D:\My App'
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill system-settings --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill system-settings --agent codex claude-code antigravity-cli --copy
 ```
 
-Expected project result: `.agents/skills/system-settings/SKILL.md` for Codex and `.claude/skills/system-settings/SKILL.md` for Claude Code. From the same folder:
+Expected project result: `.agents/skills/system-settings/SKILL.md` (shared by Codex and Antigravity CLI) and `.claude/skills/system-settings/SKILL.md` for Claude Code. From the same folder:
 
 ```powershell
 Test-Path '.agents/skills/system-settings/SKILL.md'
 Test-Path '.claude/skills/system-settings/SKILL.md'
 ```
 
-Both should be `True` for the selected two-agent project install. Refresh the coding-agent session and invoke `$system-settings scan` in Codex chat or `/system-settings scan` in Claude Code. These chat requests are not terminal commands. For a different skill replace its name in the install, checks and chat request.
+Both should be `True` for the selected project install. Refresh the coding-agent session and invoke `$system-settings scan` in Codex chat or `/system-settings scan` in Claude Code or Antigravity CLI chat. These chat requests are not terminal commands. For a different skill replace its name in the install, checks and chat request.
 
 For global availability across projects, choose this alternative from any folder:
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill system-settings --agent codex claude-code -g --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill system-settings --agent codex claude-code antigravity-cli -g --copy
 ```
 
-Do not run both scope examples unless both copies are intended. Read the global destinations in the CLI summary; the relative project checks do not verify them. Select multiple skills with `--skill plan-review blocker-check`. For one agent use `--agent codex` or `--agent claude-code`. npx does not use Python's `--agent both`. Canonical storage and agent copies are managed by the external CLI.
+Do not run both scope examples unless both copies are intended. Read the global destinations in the CLI summary (in CLI 1.7.4, Codex and Antigravity CLI share `$env:USERPROFILE\.agents\skills\system-settings\SKILL.md`, while Claude Code uses `$env:USERPROFILE\.claude\skills\system-settings\SKILL.md`); the relative project checks do not verify them. Select multiple skills with `--skill plan-review blocker-check`. For one agent use `--agent codex`, `--agent claude-code`, or `--agent antigravity-cli`. npx does not use Python's `--agent all` or `--agent both`. Canonical storage and agent copies are managed by the external CLI.
 
 Review the displayed source, selection, scope and destinations. `--copy` avoids requiring symlink privileges on Windows. Interactive terminal runs normally ask for approval; agent-driven runs may be noninteractive. These commands do not include `-y`. Security assessment availability and results are controlled by the external service; no assessment is promised by this repository.
 
 ## Complete packs
 
-PowerShell, starting in the target application. List a pack, then select all skills in that source for both agents:
+PowerShell, starting in the target application. List a pack, then select all skills in that source for Codex, Claude Code, and Antigravity CLI:
 
 ```powershell
 npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs/tree/main/packs/developer-skills --list
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs/tree/main/packs/developer-skills --skill '*' --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs/tree/main/packs/developer-skills --skill '*' --agent codex claude-code antigravity-cli --copy
 ```
 
 Quote `'*'` so PowerShell passes it literally. Use a pack-specific source to select only that pack. Avoid the CLI's `--all` shorthand when targeting only Codex: that option also selects every agent and skips approval. The local developer pack has 35 skills; Ultimate QA has 9. Remote counts depend on the published revision. The [catalog](../SKILL_CATALOG.md) links to each skill's README.
@@ -75,7 +75,7 @@ if ($LASTEXITCODE -ne 0) { throw 'QA kit download failed.' }
 Expand-Archive -LiteralPath "$qaKitFolder\dev-workflow-packs-main.zip" -DestinationPath $qaKitFolder -ErrorAction Stop
 $env:ULTIMATE_QA_KIT = Join-Path $qaKitFolder 'dev-workflow-packs-main\packs\ultimate-qa'
 Set-Location 'D:\My App'
-npx skills@1.7.4 add "$env:ULTIMATE_QA_KIT" --skill ultimate-qa ultimate-qa-client --agent codex claude-code --copy
+npx skills@1.7.4 add "$env:ULTIMATE_QA_KIT" --skill ultimate-qa ultimate-qa-client --agent codex claude-code antigravity-cli --copy
 ```
 
 `ULTIMATE_QA_KIT` is an existing skill setting, not a new runtime dependency. It must point to the actual pack root containing `01_QA_AGENT_PROMPT.md`, the checklist, templates and `tools/qa_preflight.py`. The PowerShell assignment applies to this terminal and child processes. Start the agent from this terminal, or give an already-running agent the absolute kit path when asked. Repeat the setting in a new terminal. Moving the collection requires updating the path. Do not point at the external CLI's temporary clone, which is removed after installation.
@@ -94,7 +94,7 @@ Expect `True` for the file checks and helper usage output. To reuse the same kit
 ```powershell
 $env:ULTIMATE_QA_KIT = 'D:\Tools\dev-workflow-packs-qa\dev-workflow-packs-main\packs\ultimate-qa'
 Set-Location 'D:\My App'
-npx skills@1.7.4 add "$env:ULTIMATE_QA_KIT" --skill '*' --agent codex claude-code --copy
+npx skills@1.7.4 add "$env:ULTIMATE_QA_KIT" --skill '*' --agent codex claude-code antigravity-cli --copy
 ```
 
 Choose the desired selection once; `'*'` means the complete QA pack at that kit path. To install only one standalone specialist, use the direct repository command with its explicit name and its documented prerequisites. Keep installed core/client copies and the retained kit on the same revision when updating.
@@ -168,25 +168,25 @@ That command updates all tracked global skills, including other sources. Use the
 npx skills@1.7.4 update system-settings --global
 ```
 
-CLI 1.7.4's updater derives agent destinations and does not forward `--agent` or `--copy` to its internal installation. If you need explicit agent selection or Windows copies instead of links, rerun the original selected `add` command with the same source, agents and scope. For example, PowerShell from the original application folder, refresh only system-settings for Codex and Claude Code:
+CLI 1.7.4's updater derives agent destinations and does not forward `--agent` or `--copy` to its internal installation. If you need explicit agent selection or Windows copies instead of links, rerun the original selected `add` command with the same source, agents and scope. For example, PowerShell from the original application folder, refresh only system-settings for Codex, Claude Code, and Antigravity CLI:
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill system-settings --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill system-settings --agent codex claude-code antigravity-cli --copy
 ```
 
-Replace the skill name and source with the original selection; use only `--agent codex` or `--agent claude-code` if that was the intended agent. Add `-g` only when refreshing an existing global copy. This fallback also applies to skipped local-path installs or older lock entries without enough tracking information. Refresh the local source first when reinstalling from a local folder. Do not switch a local or pinned source to the repository's default branch implicitly.
+Replace the skill name and source with the original selection; use only `--agent codex`, `--agent claude-code`, or `--agent antigravity-cli` if that was the intended agent. Add `-g` only when refreshing an existing global copy. This fallback also applies to skipped local-path installs or older lock entries without enough tracking information. Refresh the local source first when reinstalling from a local folder. Do not switch a local or pinned source to the repository's default branch implicitly.
 
-For an existing global copy of `system-settings` installed from this published repository, PowerShell from any folder, retain both agents and copied destinations with this alternative:
+For an existing global copy of `system-settings` installed from this published repository, PowerShell from any folder, retain all three agents and copied destinations with this alternative:
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill system-settings --agent codex claude-code -g --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill system-settings --agent codex claude-code antigravity-cli -g --copy
 ```
 
 Use the original source/ref if the existing copy came from a different snapshot. The selected command refreshes only `system-settings`; inspect the CLI summary and installed files afterward.
 
 For Ultimate QA core/client, obtain a new complete snapshot in a separate durable folder using the [kit setup](#ultimate-qa-support-files). Set `ULTIMATE_QA_KIT` to its actual `packs/ultimate-qa` directory and rerun the selected `add` command from that same snapshot, preserving agents and scope. Keep the previous kit available until the refreshed copies and helper access are verified. Updating skill files alone does not update the retained templates/helpers.
 
-Read the summary for updated, already-current, skipped or failed skills. An empty or skipped selection is not proof of an update; use the explicit `add` fallback after resolving the reported cause. Verify the intended `SKILL.md` files at the reported destinations, using the [project checks](#individual-skills) or the absolute global paths in the summary. Refresh/reopen the coding-agent session, then invoke the skill separately in agent chat, for example `$system-settings scan` in Codex or `/system-settings scan` in Claude Code. Updating installed files does not execute the skill or prove native discovery.
+Read the summary for updated, already-current, skipped or failed skills. An empty or skipped selection is not proof of an update; use the explicit `add` fallback after resolving the reported cause. Verify the intended `SKILL.md` files at the reported destinations, using the [project checks](#individual-skills) or the absolute global paths in the summary. Refresh/reopen the coding-agent session, then invoke the skill separately in agent chat, for example `$system-settings scan` in Codex or `/system-settings scan` in Claude Code or Antigravity CLI. Updating installed files does not execute the skill or prove native discovery.
 
 ### Remove npx-managed skills
 
@@ -198,7 +198,7 @@ npx skills@1.7.4 remove --skill blocker-check --agent codex -g
 
 Omit `-g` for project scope and run from the original application directory. Supply explicit names for multiple removals. `--skill '*'` can remove unrelated skills in that scope; it does not mean only this collection or one pack. Save local edits before updates or removals. To remove copies managed by Python, follow [UNINSTALL.md](../UNINSTALL.md).
 
-In CLI 1.7.4, removing only Codex can retain the shared `.agents/skills/<name>` directory and lock entry when another detected agent uses that same directory. The CLI can report success while the skill remains discoverable there. Check the actual directory after removal. If you intend to remove that named skill from **all agents in this scope**, omit `--agent`:
+In CLI 1.7.4, removing only Codex or only Antigravity CLI can retain the shared `.agents/skills/<name>` directory and lock entry (in either project or global scope) when another detected agent uses that same directory. The CLI can report success while the skill remains discoverable there. Check the actual directory after removal. If you intend to remove that named skill from **all agents in this scope**, omit `--agent`:
 
 ```powershell
 npx skills@1.7.4 remove --skill blocker-check -g

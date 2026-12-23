@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from catalog import NAME, bundle, digest, safe_path
+from catalog import NAME, agent_directory, bundle, digest, expand_agents, record_agent_for, safe_path, target_directory, unique_agent_targets
 from dev_packs_store import home, save_config, snapshot, snapshot_digest
 from lifecycle import plan
 from operations import commit
@@ -48,8 +48,8 @@ class Selection:
     release: Release | None = None
 
 
-def target_for(root: Path, name: str, agent: str) -> Path:
-    return safe_path(root / (".agents" if agent == "codex" else ".claude") / "skills" / name)
+def target_for(root: Path, name: str, agent: str, scope: str = "project") -> Path:
+    return safe_path(root / agent_directory(agent, scope) / "skills" / name)
 
 
 def ensure_scope(root: Path):
@@ -146,7 +146,7 @@ def verify_retained(info: dict, pack: str) -> Path:
     return root
 
 
-def policy_plan(root, owner, relative, requested, scope):
+def policy_plan(root, owner, relative, requested, scope, agents):
     info = owner.get("release")
     if not info:
         raise ValueError("Legacy Python installations retain their original lifecycle; remove explicitly before a release install")
@@ -157,7 +157,7 @@ def policy_plan(root, owner, relative, requested, scope):
         raise ValueError(f"Missing or locally modified copy preserved: {target}")
     entry = dict(target=relative, action="PIN" if requested == "pinned" else "UNPIN", before=owner["digest"],
                  after=owner["digest"], installed_record=owner["record"], backup_path=None, release=dict(info, policy=requested))
-    return dict(operation="policy", pack=owner["pack"], agent="codex" if relative.startswith(".agents/") else "claude",
+    return dict(operation="policy", pack=owner["pack"], agent=record_agent_for(relative, agents),
                 scope=scope, source=info["support"], manifest_sha256=sha256((Path(info["support"]) / "SHA256SUMS").read_bytes()).hexdigest(),
                 entries=[entry], copies=[], additions={}, guards={target: owner["digest"]})
 
@@ -173,7 +173,7 @@ def apply_selections(args, root: Path, selections: list[Selection], *, approve, 
     history = digest(state) if state.exists() else None
     print(f"Scope: {scope}; target: {root}")
     for selection in selections:
-        target = target_for(root, selection.name, selection.agent)
+        target = target_for(root, selection.name, selection.agent, scope)
         relative = target.relative_to(root).as_posix()
         owner = owners.get(relative)
         if owner != selection.expected_owner:
@@ -193,7 +193,7 @@ def apply_selections(args, root: Path, selections: list[Selection], *, approve, 
                 raise ValueError("Selected source snapshot changed")
         else:
             verify_retained(selection.info, selection.pack)
-        options = SimpleNamespace(pack=selection.pack, uninstall=False, replace=bool(owner) or getattr(args, "replace", False),
+        options = SimpleNamespace(pack=selection.pack, scope=scope, uninstall=False, replace=bool(owner) or getattr(args, "replace", False),
                                   expected_manifest_sha256=None, kit_source=Path(selection.info["support"]))
         copies, additions, entries, guards = plan(options, selection.root / "packs" / selection.pack, root,
                                                   owners, (selection.agent,), [selection.name])
@@ -258,8 +258,9 @@ def apply_selections(args, root: Path, selections: list[Selection], *, approve, 
 def operate(args, config, *, agent_choice, approve, reject_npx) -> int:
     root = safe_path(Path.home() if args.global_scope else (args.project or Path.cwd()))
     ensure_scope(root)
+    scope = "user" if args.global_scope else "project"
     agent = agent_choice(args.agent, config)
-    agents = ("codex", "claude") if agent == "both" else (agent,)
+    agents = expand_agents(agent)
     owners, _ = inventory(root)
     specs = [parse_spec(name) for name in args.names]
     if len({name for name, _ in specs}) != len(specs):
@@ -284,8 +285,8 @@ def operate(args, config, *, agent_choice, approve, reject_npx) -> int:
             reject_npx(root, {name for name, _ in specs})
             for name, requested in specs:
                 resolved = None
-                for selected_agent in agents:
-                    target = target_for(root, name, selected_agent)
+                for _, selected_agent in unique_agent_targets(agents, scope):
+                    target = target_for(root, name, selected_agent, scope)
                     owner = owners.get(target.relative_to(root).as_posix())
                     if owner:
                         info = owner.get("release")
@@ -306,8 +307,9 @@ def operate(args, config, *, agent_choice, approve, reject_npx) -> int:
             names = {name for name, _ in specs}
             if args.command != "update" and not names:
                 raise ValueError("Select a managed skill")
+            selected_dirs = {agent_directory(selected_agent, scope) for selected_agent in agents}
             selected_owners = [(relative, owner) for relative, owner in sorted(owners.items())
-                               if ("codex" if relative.startswith(".agents/") else "claude" if relative.startswith(".claude/") else None) in agents
+                               if target_directory(relative) in selected_dirs
                                and (not names or Path(relative).name in names) and (not args.pack or owner["pack"] == args.pack)]
             missing = names - {Path(relative).name for relative, _ in selected_owners}
             if missing:
@@ -321,7 +323,7 @@ def operate(args, config, *, agent_choice, approve, reject_npx) -> int:
                 history_before = digest(history) if history.exists() else None
                 for relative, owner in selected_owners:
                     operation = policy_plan(root, owner, relative, "pinned" if args.command == "pin" else "follow",
-                                            "user" if args.global_scope else "project")
+                                            scope, agents)
                     if operation:
                         operation["guards"][history] = history_before
                         plans.append(operation)
@@ -336,7 +338,7 @@ def operate(args, config, *, agent_choice, approve, reject_npx) -> int:
                 return 0
             for relative, owner in selected_owners:
                 name = Path(relative).name
-                selected_agent = "codex" if relative.startswith(".agents/") else "claude"
+                selected_agent = record_agent_for(relative, agents)
                 info = owner.get("release")
                 if not info:
                     if names:
@@ -379,10 +381,12 @@ def versions(args, config) -> int:
     if requested:
         raise ValueError("versions takes a skill name without @version")
     root = safe_path(Path.home() if args.global_scope else (args.project or Path.cwd()))
-    agents = ("codex", "claude") if (args.agent or config["agent"] or "both") == "both" else (args.agent or config["agent"],)
+    scope = "user" if args.global_scope else "project"
+    agents = expand_agents(args.agent or config["agent"] or "all")
+    selected_dirs = {agent_directory(selected_agent, scope) for selected_agent in agents}
     owners, _ = inventory(root)
     origins = [owner["release"] for relative, owner in owners.items() if Path(relative).name == name and owner.get("release")
-               and ("codex" if relative.startswith(".agents/") else "claude") in agents]
+               and target_directory(relative) in selected_dirs]
     seen = set()
     with Session() as session:
         for settings in origins or [config]:

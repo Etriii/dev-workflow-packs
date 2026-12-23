@@ -11,7 +11,7 @@ All QA skills answer in English and write reports and client documents in Englis
 Use the [command guide](../../docs/SKILL_COMMANDS.md#ultimate-qa-requests) for core/client operations, standalone specialist requests and output boundaries. Continuous `run` ends at recommendations; it does not authorize implementing them.
 
 - **Node.js 22.20+ with npm/npx** for recommended direct installation; network access and Git for repository fallback. **Python 3.11+** runs QA helpers and the optional recorded installer. The application being reviewed needs Git and its own repository. Every command section below states its starting folder.
-- A coding agent that supports the installed skills (Codex or Claude for the built-in targets). Start a new agent session in the **application repository** after installation.
+- A coding agent that supports the installed skills (Codex, Claude Code, or Antigravity CLI for the built-in targets). Start a new agent session in the **application repository** after installation.
 - The application's own local test setup and test accounts for checks that require them. Docker and Compose are checked during initialization; if they are unavailable, runtime checks that depend on them are reported as blocked. Use disposable data for destructive checks.
 - **Optional:** `python-docx` to generate Word reports: `python -m pip install python-docx`. Markdown reports are the source files.
 - **For PDF export:** LibreOffice (`soffice`) and Poppler (`pdfinfo`, `pdftoppm`) must be available on PATH, in addition to `python-docx`. `$ultimate-qa export-pdf` renders current final reports and page previews; the agent inspects every page before delivery.
@@ -31,17 +31,17 @@ if ($LASTEXITCODE -ne 0) { throw 'QA kit download failed.' }
 Expand-Archive -LiteralPath "$qaKitFolder\dev-workflow-packs-main.zip" -DestinationPath $qaKitFolder -ErrorAction Stop
 $env:ULTIMATE_QA_KIT = Join-Path $qaKitFolder 'dev-workflow-packs-main\packs\ultimate-qa'
 Set-Location 'D:\My App'
-npx skills@1.7.4 add "$env:ULTIMATE_QA_KIT" --skill '*' --agent codex claude-code --copy
+npx skills@1.7.4 add "$env:ULTIMATE_QA_KIT" --skill '*' --agent codex claude-code antigravity-cli --copy
 ```
 
 Start the agent from this terminal in the application being reviewed so it inherits this existing kit setting, or provide the absolute kit path when asked. This assignment lasts for the current terminal and child processes; repeat it in a new terminal. Keep the collection available, update the path if moved, and keep the installed skills and kit on the same revision.
 
-This selects all nine QA skills for both agents in the application. For only core/client, replace `--skill '*'` with `--skill ultimate-qa ultimate-qa-client`. For one agent use `--agent codex` or `--agent claude-code`; add `-g` only for an intended global install. Review selected names and destinations. Confirm the application contains `.agents/skills/ultimate-qa/SKILL.md` and `.claude/skills/ultimate-qa/SKILL.md`, then refresh the agent session. The external CLI does not generate `kit-location.txt` or collection Markdown history. The [npx guide](../../docs/NPX_INSTALLATION.md#ultimate-qa-support-files) shows existing-kit reuse and helper verification.
+This selects all nine QA skills for Codex, Claude Code, and Antigravity CLI in the application. For only core/client, replace `--skill '*'` with `--skill ultimate-qa ultimate-qa-client`. For one agent use `--agent codex`, `--agent claude-code`, or `--agent antigravity-cli`; add `-g` only for an intended global install (in CLI 1.7.4, global Codex and Antigravity CLI copies share `~/.agents/skills/`). Review selected names and destinations. Confirm the application contains `.agents/skills/ultimate-qa/SKILL.md` (shared by Codex and Antigravity CLI) and `.claude/skills/ultimate-qa/SKILL.md` (Claude Code), then refresh the agent session. The external CLI does not generate `kit-location.txt` or collection Markdown history. The [npx guide](../../docs/NPX_INSTALLATION.md#ultimate-qa-support-files) shows existing-kit reuse and helper verification.
 
 For a standalone specialist that does not need core/client state, use the ordinary direct remote route from the application folder, for example:
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill ultimate-qa-architecture --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill ultimate-qa-architecture --agent codex claude-code antigravity-cli --copy
 ```
 
 Its runtime prerequisites remain in the skill README. Installing instructions does not start a QA review.
@@ -52,11 +52,11 @@ This is the optional Python route for recorded/offline installation. Obtain the 
 
 ```powershell
 python tools/install_skills.py --pack ultimate-qa --list
-python tools/install_skills.py --pack ultimate-qa --agent both --project "D:\My App" --skills ultimate-qa ultimate-qa-environment --dry-run
-python tools/install_skills.py --pack ultimate-qa --agent both --project "D:\My App" --skills ultimate-qa ultimate-qa-environment
+python tools/install_skills.py --pack ultimate-qa --agent all --project "D:\My App" --skills ultimate-qa ultimate-qa-environment --dry-run
+python tools/install_skills.py --pack ultimate-qa --agent all --project "D:\My App" --skills ultimate-qa ultimate-qa-environment
 ```
 
-Project scope is the default. For a user installation, use `--scope user --user-home <existing-home>` instead of `--project`. Use `--bundle all` explicitly for all nine skills. Codex installs into `.agents/skills/`, Claude into `.claude/skills/`. Core/client copies receive `kit-location.txt` pointing here. Reinstall with `--replace` after moving the collection; prior content is retained as a backup. Installation creates no QA reports and runs no review.
+Project scope is the default. For a user installation, use `--scope user --user-home <existing-home>` instead of `--project`. Use `--bundle all` explicitly for all nine skills. Codex installs into `.agents/skills/`, Claude into `.claude/skills/`, and Antigravity CLI shares `.agents/skills/` in project scope and uses `.gemini/antigravity-cli/skills/` in user scope. Core/client copies receive `kit-location.txt` pointing here. Reinstall with `--replace` after moving the collection; prior content is retained as a backup. Installation creates no QA reports and runs no review.
 
 ## Uninstall skills
 
@@ -95,9 +95,9 @@ Open the **application repository**, not this kit, in a new coding-agent session
 $ultimate-qa run
 ```
 
-In Claude Code, use `/ultimate-qa run`. The commands below use Codex's `$` prefix; replace it with `/` in Claude Code.
+In Claude Code and Antigravity CLI, use `/ultimate-qa run`. The commands below use Codex's `$` prefix; replace it with `/` in Claude Code or Antigravity CLI.
 
-To include the optional client report and approval checklist after the QA plan, install `ultimate-qa-client` and use `$ultimate-qa run --client` (Claude Code: `/ultimate-qa run --client`). The command may pause for first-run intake answers, then continue through the stages without another command. Missing runtime prerequisites block only dependent checks; available checks and the plan still proceed. Client Word output needs `python-docx` and a compatible renderer for visual verification; missing tools leave that deliverable pending. You can still run `$ultimate-qa initialize`, `$ultimate-qa audit`, and `$ultimate-qa plan` separately.
+To include the optional client report and approval checklist after the QA plan, install `ultimate-qa-client` and use `$ultimate-qa run --client` (Claude Code and Antigravity CLI: `/ultimate-qa run --client`). The command may pause for first-run intake answers, then continue through the stages without another command. Missing runtime prerequisites block only dependent checks; available checks and the plan still proceed. Client Word output needs `python-docx` and a compatible renderer for visual verification; missing tools leave that deliverable pending. You can still run `$ultimate-qa initialize`, `$ultimate-qa audit`, and `$ultimate-qa plan` separately.
 
 On rerun, the agent inspects state and evidence, completes interrupted stages, and rechecks stale results. Existing draft files do not count as completed work. A completed current review is reported without opening a new version; use `next-version` for a new review. Keep `--client` on the command when resuming a review that needs client output.
 

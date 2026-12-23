@@ -8,7 +8,7 @@ Skill responses and generated reports are in English, including for Tagalog or B
 
 Install the skill in your coding agent, then open the application you want to review. A scan or plan gives you recommendations and copyable prompts. An authorized build implements the selected reporting workflows in that application using its existing components, data sources, roles, and workers.
 
-1. **Scan the application.** Run `$report-builder .` in Codex or `/report-builder .` in Claude Code. The scan reviews pages by feature and role, inventories existing reports and export actions, and recommends additions, improvements, moves to **Reports**, and shortcuts worth keeping. [Start with a scan](#start-with-a-scan)
+1. **Scan the application.** Run `$report-builder .` in Codex or `/report-builder .` in Claude Code or Antigravity CLI. The scan reviews pages by feature and role, inventories existing reports and export actions, and recommends additions, improvements, moves to **Reports**, and shortcuts worth keeping. [Start with a scan](#start-with-a-scan)
 2. **Review and choose the work.** The output recommends a `request-review --detailed` prompt when that skill is available and there is actionable work. Numbered prompts follow for changes you can run separately. If `request-review` is unavailable, the first applicable scoped prompt is the next move. For an existing report, the agent checks its current screen and exports and confirms undecided choices before adopting, replacing, or removing features. [Command reference](#command-reference)
 3. **Choose reports, filters and content.** In the built workflow, users set **Period** and **As of** where applicable, then check one or more categorized reports. Each row has a title, a short description, and an independent chevron that expands the full description, report-specific filters and content choices inline. Useful detailed content is selected by default, with essential summaries and reconciliation fields required. [Reports picker and preview](#reports-picker-and-preview)
 4. **Preview and generate.** **Generate preview** at the bottom of the picker loads an expandable inline summary immediately below it, with applied filters, headline totals, and useful charts with legends. Collapse or reopen it with selections intact. Changes make the preview stale until refreshed. **Generate report** at the bottom of the expanded preview queues the selected reports under one reference. [Background processing](#background-processing)
@@ -24,7 +24,7 @@ Open the target application in your coding agent with access to its source. If n
 $report-builder .
 ```
 
-In Claude Code chat, use:
+In Claude Code or Antigravity CLI chat, use:
 
 ```text
 /report-builder .
@@ -42,7 +42,7 @@ Each project uses the same detailed review format. Findings record the scope, cu
 
 ### Example follow-up prompts
 
-Suppose the scan finds an overdue-orders queue gap and a payments report that needs reconciliation. A next-move prompt can look like this in Codex, with `/request-review --detailed` in Claude Code:
+Suppose the scan finds an overdue-orders queue gap and a payments report that needs reconciliation. A next-move prompt can look like this in Codex, with `/request-review --detailed` in Claude Code or Antigravity CLI:
 
 ```text
 $request-review --detailed
@@ -96,7 +96,7 @@ $report-builder build all clearly justified missing reports across this project
 
 This is one continuous scan, selection, implementation, and verification request. You do not need to run `scan` or `plan` first. The words after `build` define the authorized scope; there is no separate `auto` subcommand or `--auto` flag.
 
-For Claude Code, use the same request with `/report-builder`:
+For Claude Code and Antigravity CLI, use the same request with `/report-builder`:
 
 ```text
 /report-builder build all clearly justified missing reports across this project
@@ -143,25 +143,25 @@ For an existing **npx-managed global copy**, choose this alternative from any Po
 npx skills@1.7.4 update report-builder --global
 ```
 
-To retain copied Codex and Claude Code destinations, choose this selected global reinstall from any PowerShell folder instead of `update`. It uses the published repository's default branch; if the existing copy came from a local or pinned source, use that original source/ref instead:
+To retain copied Codex, Claude Code, and Antigravity CLI destinations, choose this selected global reinstall from any PowerShell folder instead of `update`. It uses the published repository's default branch; if the existing copy came from a local or pinned source, use that original source/ref instead:
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill report-builder --agent codex claude-code -g --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill report-builder --agent codex claude-code antigravity-cli -g --copy
 ```
 
-Check the CLI summary and installed destination. For `update`, look for updated, current, skipped or failed status; a skipped update is not success. Verify the intended installed file at the reported destination (for Codex project copies):
+Check the CLI summary and installed destination. For `update`, look for updated, current, skipped or failed status; a skipped update is not success. Verify the intended installed file at the reported destination (for Codex and Antigravity CLI project copies):
 
 ```powershell
 Test-Path '.agents/skills/report-builder/SKILL.md'
 ```
 
-For a Codex global copy, verify from any PowerShell folder:
+For a Codex or Antigravity CLI global copy (CLI 1.7.4 shares `.agents/skills/`), verify from any PowerShell folder:
 
 ```powershell
 Test-Path (Join-Path $env:USERPROFILE '.agents/skills/report-builder/SKILL.md')
 ```
 
-For Claude Code, check `.claude/skills/report-builder/SKILL.md` in the project or beneath `$env:USERPROFILE` for a global copy. Refresh the agent session before invoking the skill in chat. The updater does not forward explicit `--agent` or `--copy`. For copied global destinations use the selected `add` command above; for a project copy, repeat the matching `add` command in Install with its original source and scope. Python-managed copies use the [recorded replacement workflow](../../../../INSTALL.md#existing-copies-and-replacement), not this npx command. See [global scope, source and removal details](../../../../docs/NPX_INSTALLATION.md#updates-and-removal).
+For Claude Code, check `.claude/skills/report-builder/SKILL.md` in the project or beneath `$env:USERPROFILE` for a global copy; in CLI 1.7.4, Antigravity CLI shares `.agents/skills/report-builder/SKILL.md` with Codex in both project and global scope (confirm the exact destination printed in the CLI summary). Refresh the agent session before invoking the skill in chat. The updater does not forward explicit `--agent` or `--copy`. For copied global destinations use the selected `add` command above; for a project copy, repeat the matching `add` command in Install with its original source and scope. Python-managed copies use the [recorded replacement workflow](../../../../INSTALL.md#existing-copies-and-replacement), not this npx command. See [global scope, source and removal details](../../../../docs/NPX_INSTALLATION.md#updates-and-removal).
 
 
 ## Command reference
@@ -184,7 +184,7 @@ $report-builder help
 | `verify <report-or-scope>` | Compare the agreed specification with the current implementation. Run available focused checks and controlled export/worker tests as applicable. Stop after reporting proof and gaps. |
 | `help` | Show valid requests, defaults, examples and evidence limits in chat. An application target is optional. |
 
-Claude Code uses `/report-builder` with the same arguments. Plans and builds always use detailed reporting. Older `plan` and `build` prompts with `--detail detailed` still work. Use one operation per request. The retired `--detail mid`, unsupported flags, and `build .` require a corrected request before edits. Scan and plan stay in chat by default. Build and verify can use authorized fixtures and create test exports through the application's normal flow. Builds stop before commits, deployment or publication unless separately authorized. To continue, send a specific follow-up prompt or repeat the named request with its earlier scope, decisions and missing prerequisite now addressed.
+Claude Code and Antigravity CLI use `/report-builder` with the same arguments. Plans and builds always use detailed reporting. Older `plan` and `build` prompts with `--detail detailed` still work. Use one operation per request. The retired `--detail mid`, unsupported flags, and `build .` require a corrected request before edits. Scan and plan stay in chat by default. Build and verify can use authorized fixtures and create test exports through the application's normal flow. Builds stop before commits, deployment or publication unless separately authorized. To continue, send a specific follow-up prompt or repeat the named request with its earlier scope, decisions and missing prerequisite now addressed.
 
 Detailed reports include core figures, useful status and type breakdowns, workbook record fields, and metric definitions. They also include trends, exceptions, reconciliation, and drilldowns where supported by the data. A record-level PDF is a separate document requirement.
 
@@ -203,7 +203,7 @@ For an already implemented workbook, send this focused request in the target app
 $report-builder build the Excel Summary applied-filter overview for existing reports. Reuse the captured filters and existing workbook writer. Add a compact applied-filter block above the headline figures, retain the complete Filters Applied sheet grouped by report, preserve PDF reconciliation and saved artifacts, and verify shared, differing and long filter selections for accurate values and clean layout. Stop after this workbook upgrade.
 ```
 
-In Claude Code use `/report-builder` with the same scope. The request authorizes the existing workbook layout and necessary metadata integration and focused checks. Repeating it verifies or completes the same scoped work. Commit and deployment require separate authorization.
+In Claude Code and Antigravity CLI use `/report-builder` with the same scope. The request authorizes the existing workbook layout and necessary metadata integration and focused checks. Repeating it verifies or completes the same scoped work. Commit and deployment require separate authorization.
 
 Checking several reports combines their sections under one run and preserves each report's own filters and selected content. The preview, PDF and workbook share the same section and default row order. For example, a program breakdown can sort by **Program A–Z → Year ascending → Set A–Z**. The report UI and exports follow the application's palette, with forest green for headings, table headers and accents when no theme is defined. Status colors keep their existing meanings and text labels. In the PDF, give the most width to fields that regularly contain long text and keep compact fields wide enough for their headings and values. Use established, unambiguous acronyms when a label needs shortening and explain them in the PDF. Wrap long headings and values and let rows grow. Use additional portrait pages with repeated table headings, and split tables that still exceed the page width into labelled groups with repeated row identifiers. Use clearly named workbook sheets. Keep readable 12 pt text and complete values. Check the size and orientation of every rendered PDF page and inspect its front matter for visual hierarchy, correct page numbers and distinct filter groups. Verify rendered PDFs and actual workbooks with large selections for collisions, clipped values and page overflow.
 
@@ -249,7 +249,7 @@ After updating the skill, start a fresh agent session in the intended applicatio
 $report-builder build inline report previews and best default content for existing reports across this application. Inspect and reuse the current picker, filters, preview query, KPIs, charts, legends, permissions, export definitions and job workflow. Replace the normal separate preview-page flow with an expandable summary directly below the report picker on the same page. Keep Generate preview below the picker and Generate report at the bottom of the expanded summary. Preserve selections and filters on collapse/reopen, loading and empty/error states, stale-preview detection, and protection against out-of-order responses. Add or improve per-report Choose what goes in controls for sections and Excel columns, with the most useful detailed content preselected, essential summaries and reconciliation fields required, selected counts, Choose all, Clear optional choices and Reset to defaults. Validate effective choices on the server, keep prescribed forms and saved artifacts compatible, and preserve captured selections, PDF/Excel references, downloads, retention and background jobs. Maintain required legacy entry points. Verify desktop and mobile interactions, authorized content, stale-preview blocking and the real rendered PDF and Excel with many selected reports, sections, columns and long values. Resolve overlap, clipping and layout overflow while keeping all selected content readable. Report executed checks and remaining prerequisites. Stop after this scoped upgrade.
 ```
 
-Use `/report-builder` with the same scope in Claude Code. The request authorizes updates to the existing report UI, selection validation, metadata, export layout and focused checks as needed. It reuses already completed work and preserves existing report definitions and business rules. Continue a partial upgrade by repeating the same request. Use `plan` for a read-only specification or `verify` for a gap assessment. The build stops after verification, before committing or deploying unless explicitly authorized.
+Use `/report-builder` with the same scope in Claude Code or Antigravity CLI. The request authorizes updates to the existing report UI, selection validation, metadata, export layout and focused checks as needed. It reuses already completed work and preserves existing report definitions and business rules. Continue a partial upgrade by repeating the same request. Use `plan` for a read-only specification or `verify` for a gap assessment. The build stops after verification, before committing or deploying unless explicitly authorized.
 
 ## Background processing
 
@@ -279,7 +279,7 @@ After updating the installed skill and starting a fresh agent session in an appl
 $report-builder build background job cancellation and percentage progress for existing reports across this application. Inspect the current report runs, queue, worker, API, Generated Reports and any linked admin Background Jobs history. Reuse completed work and add only missing lifecycle behavior from the current skill. Implement authorized queued cancellation, cooperative running cancellation, Cancelling and Cancelled states, safe staging cleanup, atomic cancellation/publication, real server-owned progress bars with measured percentages and stage labels, retry/recovery, and the existing 60-second active-job refresh with immediate refresh after cancellation. Preserve report definitions, filters, PDF and Excel layouts, existing references, saved files, permissions and expiry. For deferred Excel, retain the ready PDF and snapshot. Apply compatible migrations as needed, verify legacy history, permission boundaries, progress, cancellation races and worker recovery through the normal report flow, and report executed checks and prerequisites. Stop after this scoped upgrade.
 ```
 
-In Claude Code use `/report-builder` with the same request. The prompt authorizes only the existing reporting job upgrade. It reads the application and can update the responsible persistence, worker, API and UI owners and their focused checks; it does not require a new report catalog. Reuse existing decisions and test evidence, verify already completed items, and continue any incomplete work within the same scope. The build stops after verification, before committing or deploying unless explicitly authorized. Use `plan` with the same scope for recommendations only, or `verify` for a read-only gap assessment.
+In Claude Code and Antigravity CLI use `/report-builder` with the same request. The prompt authorizes only the existing reporting job upgrade. It reads the application and can update the responsible persistence, worker, API and UI owners and their focused checks; it does not require a new report catalog. Reuse existing decisions and test evidence, verify already completed items, and continue any incomplete work within the same scope. The build stops after verification, before committing or deploying unless explicitly authorized. Use `plan` with the same scope for recommendations only, or `verify` for a read-only gap assessment.
 
 ## Install
 
@@ -304,10 +304,10 @@ PowerShell: replace `D:\My App` with your existing target application, then run 
 
 ```powershell
 Set-Location 'D:\My App'
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill report-builder --agent codex claude-code --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill report-builder --agent codex claude-code antigravity-cli --copy
 ```
 
-This selects only `report-builder` for Codex and Claude Code in the current project. Review the selected source, agents, scope and destinations in the CLI summary. npm may ask to download the pinned CLI; the skill installer may also prompt. These examples do not force noninteractive approval.
+This selects only `report-builder` for Codex, Claude Code, and Antigravity CLI in the current project. Review the selected source, agents, scope and destinations in the CLI summary. npm may ask to download the pinned CLI; the skill installer may also prompt. These examples do not force noninteractive approval.
 
 Still in the application folder, confirm the project copies:
 
@@ -316,15 +316,15 @@ Test-Path '.agents/skills/report-builder/SKILL.md'
 Test-Path '.claude/skills/report-builder/SKILL.md'
 ```
 
-Both should return `True` for the two-agent project install. Refresh the coding-agent session, then use the chat requests in this README. Installation copies instructions; it does not run the skill.
+Both should return `True` for the project install (Codex and Antigravity CLI share `.agents/skills/`). Refresh the coding-agent session, then use the chat requests in this README. Installation copies instructions; it does not run the skill.
 
-For one agent, replace `--agent codex claude-code` with `--agent codex` or `--agent claude-code`. For an intended global installation across projects, choose this alternative command after the same prerequisites; do not run both scope examples unless you want both copies:
+For one agent, replace `--agent codex claude-code antigravity-cli` with `--agent codex`, `--agent claude-code`, or `--agent antigravity-cli`. For an intended global installation across projects, choose this alternative command after the same prerequisites; do not run both scope examples unless you want both copies:
 
 ```powershell
-npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill report-builder --agent codex claude-code -g --copy
+npx skills@1.7.4 add https://github.com/Etriii/dev-workflow-packs --skill report-builder --agent codex claude-code antigravity-cli -g --copy
 ```
 
-Global destinations are shown by the CLI; the project-relative `Test-Path` checks above do not verify global copies. Remote URLs install published files, so local unpushed changes are not included. PowerShell execution-policy errors can use `npx.cmd` instead of `npx`; see [troubleshooting](../../../../docs/NPX_INSTALLATION.md#troubleshooting) for missing tools, names, network access and refresh issues.
+Global destinations are shown by the CLI (in CLI 1.7.4, Codex and Antigravity CLI share `$env:USERPROFILE\.agents\skills`, while Claude Code uses `$env:USERPROFILE\.claude\skills`); the project-relative `Test-Path` checks above do not verify global copies. Remote URLs install published files, so local unpushed changes are not included. PowerShell execution-policy errors can use `npx.cmd` instead of `npx`; see [troubleshooting](../../../../docs/NPX_INSTALLATION.md#troubleshooting) for missing tools, names, network access and refresh issues.
 
 ### Optional recorded or offline installation with Python
 
@@ -335,11 +335,11 @@ PowerShell: replace `D:\Tools\dev-workflow-packs` with that actual collection ro
 ```powershell
 Set-Location 'D:\Tools\dev-workflow-packs'
 python --version
-python tools/install_skills.py --pack developer-skills --agent both --project "D:\My App" --skills report-builder --dry-run
-python tools/install_skills.py --pack developer-skills --agent both --project "D:\My App" --skills report-builder
+python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --skills report-builder --dry-run
+python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --skills report-builder
 ```
 
-The first installer command previews and writes nothing. The second requests the existing confirmation and performs the copy with operation records. Run them separately. Python uses `--agent both`; npx uses `--agent codex claude-code`. For Python-only Codex or Claude choose `--agent codex` or `--agent claude`. User-scope options are in the [installation guide](../../../../INSTALL.md#choose-a-pack-agent-and-scope).
+The first installer command previews and writes nothing. The second requests the existing confirmation and performs the copy with operation records. Run them separately. Python uses `--agent all` (or `--agent both` for Codex + Claude Code); npx uses `--agent codex claude-code antigravity-cli`. For one Python agent choose `--agent codex`, `--agent claude`, or `--agent antigravity-cli`. User-scope options are in the [installation guide](../../../../INSTALL.md#choose-a-pack-agent-and-scope).
 
 Use the installer that owns an existing copy for updates/removal; npx and Python maintain different records and protections. Preserve local edits before replacement. See the [pack guide](../../README.md), [npx lifecycle](../../../../docs/NPX_INSTALLATION.md#updates-and-removal), and [recorded removal guide](../../../../UNINSTALL.md).
 
