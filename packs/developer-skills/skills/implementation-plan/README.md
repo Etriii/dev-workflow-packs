@@ -84,6 +84,9 @@ The goal uses the same planning prerequisites, writes and checks. Resume against
   PROMPTS.md
   STATUS.md
   DECISIONS.md
+  sources/                   # created only for original-request capture or external supporting files
+    ORIGINAL_REQUEST.md      # verbatim original chat request(s) and key clarifications
+    <supporting-file>        # byte-preserved external reference file(s)
   phase-01/
     PROMPT.md
     outputs/                 # created only for actual evidence
@@ -92,11 +95,11 @@ The goal uses the same planning prerequisites, writes and checks. Resume against
   MERGE_PROMPTS.md            # only for actual isolated integration
 ~~~
 
-Shared scope/contracts/policies live in PLAN.md. PROMPTS.md links each task, its prerequisites, separate-session eligibility, concurrent partners, isolation and integration owner. STATUS.md has one current state/evidence/next-action summary. DECISIONS.md owns meaningful questions and chosen answers, tagged by task. Each PROMPT.md contains only its task, exact reading set, observable acceptance, actual commands, detailed commit drafts and stop conditions. Logs/rendered outputs belong under the phase that produced them. No empty evidence folders or duplicate handoff/blocker documents are required.
+Shared scope/contracts/policies live in PLAN.md. PROMPTS.md links each task, its prerequisites, separate-session eligibility, concurrent partners, isolation and integration owner. STATUS.md has one current state/evidence/next-action summary. DECISIONS.md owns meaningful questions and chosen answers, tagged by task. Each PROMPT.md contains only its task, exact reading set (including targeted links to relevant `sources/` files/sections/pages or repo-relative references when verifying exact wording), observable acceptance, actual commands, detailed commit drafts and stop conditions. Logs/rendered outputs belong under the phase that produced them. No empty `sources/` or `outputs/` folders or duplicate handoff/blocker documents are required.
 
 A read-only task expecting no tracked changes records `NO_COMMIT_EXPECTED: <specific reason>` in its prompt instead of a fabricated commit draft. An implementation task still needs a substantive draft; a subject-only message fails even alongside that marker.
 
-Supplied Markdown/PDF snapshots are preserved byte-for-byte with checksums; a chat task does not create an extra copy of PLAN.md. New revisions preserve actual supplied evidence. Balanced reservations use schema 4 with phase mappings such as P01 -> phase-01/PROMPT.md. Detailed/Light retain schema 3 and their existing layouts; schemas 1-3 and legacy docs packages remain readable in place without implicit migration. See the [Balanced contract](references/balanced-planning.md), [Detailed contract](references/package-contract.md) and [Light contract](references/light-planning.md).
+Supplied Markdown/PDF snapshots (`ORIGINAL_PLAN.md` / `SOURCE_DOCUMENT.pdf`) and optional `sources/` snapshots are preserved byte-for-byte with checksums and original paths recorded in `.package.json`. For chat-started plans that benefit from verbatim grounding, the planner captures exact original user requests, clarifications and constraints in `sources/ORIGINAL_REQUEST.md` rather than duplicating PLAN.md or archiving raw pre-planning chat transcripts (avoiding superseded chat noise, context bloat and secret exposure). Already-tracked repository files supplied as references are recorded by repo-relative path (plus checksum and commit at planning time) without duplicating them into `sources/`. New revisions preserve actual supplied snapshots and references. Balanced reservations use schema 4 with phase mappings such as P01 -> phase-01/PROMPT.md. Detailed/Light retain schema 3 and their existing layouts; schemas 1-3 and legacy docs packages remain readable in place without implicit migration. See the [Balanced contract](references/balanced-planning.md), [Detailed contract](references/package-contract.md) and [Light contract](references/light-planning.md).
 
 ## Execute a selected task
 
@@ -222,7 +225,7 @@ Reserve a Balanced draft (writes metadata/supplied snapshots and may add the roo
 python -B '<installed-skill-dir>/scripts/package_store.py' start --project '<project-path>' --feature '<feature-name>' --phase-count 2
 ~~~
 
-The exact chosen count replaces 2. Helper start additionally supports --max-phases N, --skills a,b, --skills-mode auto|all, --commits off|scoped|auto, --test-scope focused|full, --previous <package>, --source-plan <Markdown> or --source-document <PDF>, --profile balanced|detailed|light and --parallel-ready[=off|analysis|worktree]. Sources conflict. Chat --balanced/--detailed/--light map to helper --profile; chat --auto-commit maps to helper --commits auto. The helper records the list supplied by the planner or inherits the previous list. Skill discovery happens in agent chat. Do not transfer flags between interfaces. Invalid options/config, missing Git for explicit worktrees and unsafe storage stop before writes. No helper dry-run, task executor or merge executor exists.
+The exact chosen count replaces 2. Helper start additionally supports --max-phases N, --skills a,b, --skills-mode auto|all, --commits off|scoped|auto, --test-scope focused|full, --previous <package>, --source-plan <Markdown> or --source-document <PDF>, --original-request <UTF-8 file>, repeatable --source-file <external file>, repeatable --source-ref <repo-relative path>, --profile balanced|detailed|light and --parallel-ready[=off|analysis|worktree]. `--source-plan` and `--source-document` remain mutually exclusive; combine `--source-plan` with repeatable `--source-file` when preserving an archived PDF or additional external supporting files under `sources/`. `--original-request` preserves verbatim original chat requests in `sources/ORIGINAL_REQUEST.md` with its checksum; `--source-file` copies external supporting files byte-for-byte under `sources/` with original paths and checksums (disambiguating duplicate basenames); `--source-ref` records already-tracked repository files by repo-relative path (plus planning-time checksum and HEAD commit when in Git) without copying bytes and rejects paths outside the project repository. Chat --balanced/--detailed/--light map to helper --profile; chat --auto-commit maps to helper --commits auto. The helper records the list supplied by the planner or inherits the previous list. Skill discovery happens in agent chat. Do not transfer flags between interfaces. Invalid options/config, missing or out-of-repo references, missing Git for explicit worktrees and unsafe storage stop before writes. No helper dry-run, task executor or merge executor exists.
 
 Read-only terminal commands:
 
@@ -252,7 +255,7 @@ python -B '<installed-skill-dir>/scripts/package_store.py' skills --package '<pa
 python -B '<installed-skill-dir>/scripts/package_store.py' prompt --package '<package-path>' --phase P01
 ~~~
 
-The historical helper --phase accepts Pxx or Mxx. Check returns nonzero for structural errors: required files, links, task mappings/current states, graphs, draft bodies, ownership/resources or worktree/merge metadata. This does not certify plan quality, decision safety, native agent adherence or runtime behavior. Fix the identified draft, review semantics and check before marking ready. All read-only helper actions preserve package/Git/config state.
+The historical helper --phase accepts Pxx or Mxx. Check returns nonzero for structural errors: required files, links, task mappings/current states, graphs, draft bodies, `sources/` snapshot checksums and references, ownership/resources or worktree/merge metadata. This does not certify plan quality, decision safety, native agent adherence or runtime behavior. Fix the identified draft, review semantics and check before marking ready. All read-only helper actions preserve package/Git/config state.
 
 ## Install
 

@@ -11,6 +11,9 @@ This is the default for new work. Keep decisions complete, reading selective and
   PROMPTS.md
   STATUS.md
   DECISIONS.md
+  sources/                   # only when original-request capture or external supporting snapshots exist
+    ORIGINAL_REQUEST.md      # verbatim chat request(s) and key clarifications (never raw chat logs)
+    <supporting-file>        # byte-preserved external reference file(s)
   phase-01/
     PROMPT.md
     outputs/                 # only when actual evidence is produced
@@ -19,15 +22,16 @@ This is the default for new work. Keep decisions complete, reading selective and
   MERGE_PROMPTS.md            # only when isolated work needs integration
 ```
 
-Root files own shared facts. Each phase folder owns its prompt and outputs; there is no additional features/ or prompts/ hierarchy. Preserve a supplied Markdown file as ORIGINAL_PLAN.md, or PDF as SOURCE_DOCUMENT.pdf, with its checksum. Chat/PDF working decisions belong directly in PLAN.md; do not duplicate that plan as an original snapshot. Actual supplied snapshots survive revisions. The helper reserves metadata and snapshots, not a completed package or placeholder output folders.
+Root files own shared facts. Each phase folder owns its prompt and outputs; there is no additional features/ or prompts/ hierarchy. Preserve a supplied Markdown file as ORIGINAL_PLAN.md, or PDF as SOURCE_DOCUMENT.pdf, with its checksum. For chat inputs that benefit from verbatim grounding, capture the exact original user request(s), clarifications and constraints in `sources/ORIGINAL_REQUEST.md` rather than duplicating PLAN.md or archiving raw pre-planning chat transcripts. Preserve additional external supporting files (such as an archived PDF alongside a `request-review` Markdown handoff, specs or sample data) under `sources/` with their original paths and SHA-256 checksums recorded in `.package.json`; reference already-tracked repository files by repo-relative path in `.package.json` and PLAN.md without copying them. Actual supplied snapshots and source references survive revisions. The helper reserves metadata and snapshots, not a completed package or placeholder `sources/` or `outputs/` folders.
 
 | File | Owns |
 |---|---|
-| PLAN.md | Goal, exclusions, accepted requirements, shared contracts/policies, source evidence and limits, task/dependency map, common recovery constraints. Split a large reusable contract only when necessary; link its relevant sections. |
+| PLAN.md | Goal, exclusions, accepted requirements, shared contracts/policies, source evidence and limits (including repo-relative reference paths), task/dependency map, common recovery constraints. Split a large reusable contract only when necessary; link its relevant sections. |
 | PROMPTS.md | One linked row per stored Pxx: descriptive objective, prerequisite/start condition, separate-session eligibility, safe concurrent partners/group, isolation and integration owner. Link merge sections when present. Distinguish separate sessions from safe simultaneous writes. |
 | STATUS.md | Sole current task state, evidence pointers, source/branch/commit identity, actual blockers and immediate next action. Replace obsolete current statements; outputs own long history. |
 | DECISIONS.md | Meaningful questions, alternatives and chosen answers, tagged by task; proposed/applied/changed/reverted state, proof and the two recovery prompts described in the completion contract. Initially state that no execution decisions exist. |
-| phase-NN/PROMPT.md | Only that Pxx's objective, owned components, dependencies, exact reading set, changes, acceptance, actual check commands, completion conditions and detailed feature-specific commit drafts. Use phase-01 for P01, phase-02 for P02, including IDs above 99 without truncation. |
+| sources/ | Optional revision-local folder holding `ORIGINAL_REQUEST.md` (verbatim user request capture, never raw chat logs) and byte-preserved external supporting files. Original paths and SHA-256 checksums are recorded in `.package.json`. Created only when snapshots exist. |
+| phase-NN/PROMPT.md | Only that Pxx's objective, owned components, dependencies, exact reading set (including targeted links to relevant `sources/` sections/pages or repo-relative references when verifying exact wording), changes, acceptance, actual check commands, completion conditions and detailed feature-specific commit drafts. Use phase-01 for P01, phase-02 for P02, including IDs above 99 without truncation. |
 | phase-NN/outputs/ | Actual logs, screenshots, test artifacts and optional result summary. Save [screenshot comparisons](execution.md#screenshot-comparisons) in `comparison/` here when applicable. Do not create empty logs, copy all source, or regenerate evidence already valid for the relevant source. |
 
 ## Current state and minimal reading
@@ -52,12 +56,12 @@ States are NOT_STARTED, IN_PROGRESS, PAUSED, BLOCKED, VERIFIED, MERGE_PENDING, M
 
 For a read-only task expecting no tracked change, put `NO_COMMIT_EXPECTED: <specific reason>` in its prompt instead of inventing a commit draft. This exception does not excuse a subject-only draft or permit an implementation task to omit its required message.
 
-Start a task by reading its prompt, STATUS Current and only its named PLAN/contract sections and source. Read decisions only when they affect the task. Do not blanket-read every document, old failed run or unrelated skill reference. Keep one owner for shared policies and acceptance; link them rather than copying bodies. A necessary detail is retained even if it makes a prompt longer.
+Start a task by reading its prompt, STATUS Current and only its named PLAN/contract sections, targeted `sources/` references (when verifying exact original wording or constraints), and owned source. Read decisions only when they affect the task. Do not blanket-read every document, every raw source, old failed run or unrelated skill reference. Keep one owner for shared policies and acceptance; link them rather than copying bodies. A necessary detail is retained even if it makes a prompt longer.
 
 ## Metadata and checks
 
 New Balanced reservations use schema 4, profile=balanced, explicit ordered phases/dependencies, and phase mappings such as `P01: phase-01/PROMPT.md`. Keep skill assignments and saved commit/test policies. Default parallel_mode is worktree inside Git and analysis outside Git. This assesses independence; no safe split is a valid result with a concise reason, empty groups/tasks/merges and no merge file. Explicit off skips preparation. Only grouped tasks need parallel ownership/read-set/resource metadata in schema 4. Actual safe groups follow the parallel reference. Never fabricate a committed baseline to make a prompt look ready.
 
-Run the helper check plus manual source-to-plan review. It checks required documents, ordered mappings, dependencies, task state coverage, index links, draft bodies, two addressed recovery prompts per decision and isolated metadata. Worker decision logs are inspected only when present under their owning outputs. It cannot establish semantic independence, native agent adherence, decision safety or runtime completion. A chat task with one prompt needs six files total: metadata, four shared documents and the prompt; no source duplicate, evidence files or merge file is necessary.
+Run the helper check plus manual source-to-plan review. It checks required documents, ordered mappings, dependencies, task state coverage, index links, draft bodies, two addressed recovery prompts per decision, `sources/` snapshot checksums/references and isolated metadata. Worker decision logs are inspected only when present under their owning outputs. It cannot establish semantic independence, native agent adherence, decision safety or runtime completion. A minimal chat task with one prompt and no `sources/` snapshot needs six files total: metadata, four shared documents and the prompt; no source duplicate, evidence files or merge file is necessary. Adding `sources/ORIGINAL_REQUEST.md` or supporting snapshots creates `sources/` only for those actual files.
 
 Revisions inherit the saved profile and policies unless explicitly changed. New Balanced content derived from an old Detailed/Light revision retains accepted requirements, actual supplied snapshots and valid evidence, with old-to-new task mapping. Leave the old package readable in place; no automatic migration or untracking.

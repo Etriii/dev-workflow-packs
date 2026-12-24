@@ -27,6 +27,9 @@ PHASED_SHARED = ("PLAN.md", "STATUS.md", "PROMPTS.md", "DECISIONS.md")
 PROFILES = ("balanced", "detailed", "light")
 ORIGINAL_PLAN = "ORIGINAL_PLAN.md"
 SOURCE_DOCUMENT = "SOURCE_DOCUMENT.pdf"
+SOURCES_DIR = "sources"
+ORIGINAL_REQUEST = f"{SOURCES_DIR}/ORIGINAL_REQUEST.md"
+SOURCE_KINDS = ("original_request", "snapshot", "repo_ref")
 PHASE_ID = re.compile(r"P\d{2,}")
 MERGE_ID = re.compile(r"M\d{2,}")
 MERGE_FILE = "prompts/MERGE_PROMPTS.md"
@@ -230,7 +233,73 @@ def pdf_snapshot(path):
     return content
 
 
-def start(project, feature, max_phases=None, skills=None, skills_mode=None, commits=None, previous=None, source_plan=None, phase_count=None, source_document=None, test_scope=None, profile=None, parallel_mode=None):
+def safe_source_filename(name):
+    if (not name or name in (".", "..") or "/" in name or "\\" in name
+            or any(char in name for char in ':*?"<>|\x00')):
+        raise ValueError(f"Unsafe source filename: {name}")
+    return name
+
+
+def raw_snapshot(path):
+    source = regular(path)
+    if not source.is_file():
+        raise ValueError(f"Source file does not exist: {source}")
+    safe_source_filename(source.name)
+    content = source.read_bytes()
+    if not content:
+        raise ValueError(f"Source file is empty: {source}")
+    return source, content
+
+
+def allocate_source_path(name, digest, used_stored):
+    candidate = f"{SOURCES_DIR}/{name}"
+    if name.casefold() != "original_request.md" and candidate.casefold() not in used_stored:
+        return candidate
+    stem = Path(name).stem
+    suffix = Path(name).suffix
+    base = f"{SOURCES_DIR}/{stem}-{digest[:8]}{suffix}"
+    if base.casefold() not in used_stored:
+        return base
+    counter = 2
+    while True:
+        numbered = f"{SOURCES_DIR}/{stem}-{digest[:8]}-{counter}{suffix}"
+        if numbered.casefold() not in used_stored:
+            return numbered
+        counter += 1
+
+
+def repo_reference(root, is_git, raw_path):
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        raise ValueError("Repository source reference must be a nonempty path")
+    candidate = Path(raw_path)
+    target = regular(candidate if candidate.is_absolute() else root / candidate)
+    if not target.is_relative_to(root):
+        raise ValueError(
+            "Source reference must be inside the project repository; "
+            f"use --source-file for external files: {raw_path}"
+        )
+    rel = target.relative_to(root).as_posix()
+    if not relative_owner(rel):
+        raise ValueError(f"Invalid repository source reference: {raw_path}")
+    if not target.is_file():
+        raise ValueError(f"Repository source reference does not exist: {rel}")
+    digest = sha256(target.read_bytes()).hexdigest()
+    commit = None
+    if is_git:
+        head = git(root, "rev-parse", "--verify", "HEAD")
+        if head.returncode == 0:
+            commit = head.stdout.strip()
+    return {"kind": "repo_ref", "path": rel, "sha256_at_plan": digest, "commit": commit}
+
+
+def valid_stored_source(value):
+    if not isinstance(value, str) or not relative_owner(value):
+        return False
+    parts = PurePosixPath(value).parts
+    return len(parts) == 2 and parts[0] == SOURCES_DIR and parts[1] not in ("", ".", "..")
+
+
+def start(project, feature, max_phases=None, skills=None, skills_mode=None, commits=None, previous=None, source_plan=None, phase_count=None, source_document=None, test_scope=None, profile=None, parallel_mode=None, original_request=None, source_files=None, source_refs=None):
     if source_plan and source_document:
         raise ValueError("Choose one source plan or source PDF")
     root, is_git = project_root(project)
@@ -315,6 +384,92 @@ def start(project, feature, max_phases=None, skills=None, skills_mode=None, comm
             document_bytes = pdf_snapshot(prior_package / SOURCE_DOCUMENT)
             if sha256(document_bytes).hexdigest() != document["sha256"]:
                 raise ValueError("Previous source PDF differs from its snapshot")
+    sources_entries = []
+    source_blobs = {}
+    used_stored = set()
+    if prior_package and "sources" in prior:
+        prior_sources = prior["sources"]
+        if not isinstance(prior_sources, list):
+            raise ValueError("Previous sources metadata is invalid")
+        for entry in prior_sources:
+            if not isinstance(entry, dict) or entry.get("kind") not in SOURCE_KINDS:
+                raise ValueError("Previous source entry is invalid")
+            kind = entry["kind"]
+            if kind == "original_request":
+                if original_request:
+                    continue
+                stored = entry.get("stored")
+                expected = entry.get("sha256")
+                if (stored != ORIGINAL_REQUEST or not isinstance(expected, str)
+                        or not re.fullmatch(r"[0-9a-f]{64}", expected)):
+                    raise ValueError("Previous original request metadata is invalid")
+                prior_bytes = source_snapshot(prior_package / stored)
+                if sha256(prior_bytes).hexdigest() != expected:
+                    raise ValueError(f"Previous source snapshot differs from its checksum: {stored}")
+                source_blobs[stored] = prior_bytes
+                used_stored.add(stored.casefold())
+                sources_entries.append(dict(entry))
+            elif kind == "snapshot":
+                stored = entry.get("stored")
+                expected = entry.get("sha256")
+                if (not valid_stored_source(stored) or not isinstance(expected, str)
+                        or not re.fullmatch(r"[0-9a-f]{64}", expected)
+                        or not isinstance(entry.get("original_path"), str)
+                        or not entry["original_path"].strip()):
+                    raise ValueError("Previous source snapshot metadata is invalid")
+                _, prior_bytes = raw_snapshot(prior_package / stored)
+                if sha256(prior_bytes).hexdigest() != expected:
+                    raise ValueError(f"Previous source snapshot differs from its checksum: {stored}")
+                if stored.casefold() in used_stored:
+                    raise ValueError(f"Duplicate previous source snapshot: {stored}")
+                source_blobs[stored] = prior_bytes
+                used_stored.add(stored.casefold())
+                sources_entries.append(dict(entry))
+            else:
+                rel = entry.get("path")
+                if not isinstance(rel, str) or not relative_owner(rel):
+                    raise ValueError("Previous repository source reference is invalid")
+                sources_entries.append(dict(entry))
+    if original_request:
+        request_bytes = source_snapshot(original_request)
+        source_blobs[ORIGINAL_REQUEST] = request_bytes
+        used_stored.add(ORIGINAL_REQUEST.casefold())
+        sources_entries.insert(0, {
+            "kind": "original_request",
+            "stored": ORIGINAL_REQUEST,
+            "origin": "session",
+            "sha256": sha256(request_bytes).hexdigest(),
+        })
+    for raw_file in source_files or ():
+        src_path, src_bytes = raw_snapshot(raw_file)
+        name = safe_source_filename(src_path.name)
+        digest = sha256(src_bytes).hexdigest()
+        duplicate = any(
+            item["kind"] == "snapshot" and item.get("original_path") == str(src_path)
+            and item.get("sha256") == digest
+            for item in sources_entries
+        )
+        if duplicate:
+            continue
+        stored = allocate_source_path(name, digest, used_stored)
+        used_stored.add(stored.casefold())
+        source_blobs[stored] = src_bytes
+        sources_entries.append({
+            "kind": "snapshot",
+            "stored": stored,
+            "original_path": str(src_path),
+            "sha256": digest,
+        })
+    for raw_ref in source_refs or ():
+        ref_entry = repo_reference(root, is_git, raw_ref)
+        replaced = False
+        for index, existing in enumerate(sources_entries):
+            if existing["kind"] == "repo_ref" and existing["path"].casefold() == ref_entry["path"].casefold():
+                sources_entries[index] = ref_entry
+                replaced = True
+                break
+        if not replaced:
+            sources_entries.append(ref_entry)
     feature_root = safe(output / slug)
     if feature_root.exists():
         try:
@@ -362,8 +517,12 @@ def start(project, feature, max_phases=None, skills=None, skills_mode=None, comm
     if prior is None:
         data["verification"] = {"version": 1, "checks": [], "inherited_failures": [],
                                 "unverified_assumptions": []}
-    elif "verification" in prior:
-        data["verification"] = prior["verification"]
+        data["sources"] = sources_entries
+    else:
+        if "verification" in prior:
+            data["verification"] = prior["verification"]
+        if "sources" in prior or sources_entries:
+            data["sources"] = sources_entries
     write_new(package / ".package.json", data)
     if original is not None:
         with (package / ORIGINAL_PLAN).open("xb") as stream:
@@ -371,6 +530,11 @@ def start(project, feature, max_phases=None, skills=None, skills_mode=None, comm
     if document_bytes is not None:
         with (package / SOURCE_DOCUMENT).open("xb") as stream:
             stream.write(document_bytes)
+    if source_blobs:
+        (package / SOURCES_DIR).mkdir()
+        for stored, content in source_blobs.items():
+            with (package / stored).open("xb") as stream:
+                stream.write(content)
     if profile == "detailed":
         (package / "prompts").mkdir()
     return {"package": str(package), "git_exclusion_verified": is_git, "ignore_rule": rule}
@@ -850,6 +1014,84 @@ def inspect_verification(data, phases, errors):
                     errors.append(f"Inherited repair needs a prerequisite dependency path: {root}")
 
 
+def inspect_sources(package, data, errors):
+    """Verify optional per-revision source snapshots and repo-relative references."""
+    if "sources" not in data:
+        return  # Legacy packages predate this additive contract.
+    entries = data["sources"]
+    if not isinstance(entries, list):
+        errors.append("Invalid sources metadata")
+        return
+    seen_stored = set()
+    seen_refs = set()
+    has_original_request = False
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get("kind") not in SOURCE_KINDS:
+            errors.append("Invalid source entry")
+            continue
+        kind = entry["kind"]
+        if kind in ("original_request", "snapshot"):
+            stored = entry.get("stored")
+            expected = entry.get("sha256")
+            if not valid_stored_source(stored):
+                errors.append(f"Invalid stored source path: {stored}")
+                continue
+            if kind == "original_request":
+                if stored != ORIGINAL_REQUEST:
+                    errors.append(f"Original request must use {ORIGINAL_REQUEST}")
+                    continue
+                if has_original_request:
+                    errors.append("Duplicate original request source entry")
+                    continue
+                has_original_request = True
+            elif not isinstance(entry.get("original_path"), str) or not entry["original_path"].strip():
+                errors.append(f"Source snapshot needs original_path: {stored}")
+                continue
+            key = stored.casefold()
+            if key in seen_stored:
+                errors.append(f"Duplicate stored source path: {stored}")
+                continue
+            seen_stored.add(key)
+            if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
+                errors.append(f"Invalid source snapshot checksum: {stored}")
+                continue
+            try:
+                snapshot = regular(package / stored)
+            except ValueError as error:
+                errors.append(str(error))
+                continue
+            if not snapshot.is_file():
+                errors.append(f"Missing source snapshot: {stored}")
+                continue
+            raw = snapshot.read_bytes()
+            if sha256(raw).hexdigest() != expected:
+                errors.append(f"Source snapshot differs from its recorded checksum: {stored}")
+            elif kind == "original_request":
+                try:
+                    text = raw.decode("utf-8")
+                except UnicodeDecodeError:
+                    errors.append(f"Original request must be UTF-8 Markdown: {stored}")
+                else:
+                    if not text.strip() or "\x00" in text:
+                        errors.append(f"Original request must contain nonempty Markdown text: {stored}")
+        else:
+            rel = entry.get("path")
+            if not isinstance(rel, str) or not relative_owner(rel):
+                errors.append(f"Invalid repository source reference: {rel}")
+                continue
+            key = rel.casefold()
+            if key in seen_refs:
+                errors.append(f"Duplicate repository source reference: {rel}")
+                continue
+            seen_refs.add(key)
+            digest = entry.get("sha256_at_plan")
+            if digest is not None and (not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+                errors.append(f"Invalid repository source reference checksum: {rel}")
+            commit = entry.get("commit")
+            if commit is not None and (not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", commit)):
+                errors.append(f"Invalid repository source reference commit: {rel}")
+
+
 def inspect(package):
     root, is_git, package, data = locate(package)
     errors = []
@@ -958,6 +1200,7 @@ def inspect(package):
                 errors.append(f"Invalid skill assignment: {name}")
             elif data.get("skills_mode") == "all" and set(assigned) != set(phases):
                 errors.append(f"Skill is missing from an all-mode prompt: {name}")
+    inspect_sources(package, data, errors)
     inspect_verification(data, phases, errors)
     inspect_modes(package, data, phases, files, errors)
     if phased(data):
@@ -977,7 +1220,8 @@ def inspect(package):
             "skills": data.get("skills"), "skill_assignments": data.get("skill_assignments"),
             "test_scope": test_scope, "profile": data.get("profile", "detailed"),
             "parallel_mode": data.get("parallel_mode", "off"), "dependencies": data.get("dependencies", {}),
-            "merges": data.get("merges", {}), "errors": errors, "git_exclusion_verified": is_git}
+            "merges": data.get("merges", {}), "sources": data.get("sources", []),
+            "errors": errors, "git_exclusion_verified": is_git}
 
 
 def list_packages(project):
@@ -1028,6 +1272,9 @@ def main(argv=None):
     command.add_argument("--previous")
     command.add_argument("--source-plan")
     command.add_argument("--source-document")
+    command.add_argument("--original-request")
+    command.add_argument("--source-file", action="append", dest="source_files")
+    command.add_argument("--source-ref", action="append", dest="source_refs")
     command.add_argument("--profile", choices=PROFILES)
     command.add_argument("--parallel-ready", nargs="?", const="analysis", choices=("off", "analysis", "worktree"))
     command = commands.add_parser("list")
@@ -1045,7 +1292,8 @@ def main(argv=None):
             result = start(args.project, args.feature, args.max_phases, args.skills,
                            args.skills_mode, args.commits, args.previous, args.source_plan,
                             args.phase_count, args.source_document, args.test_scope,
-                            args.profile, args.parallel_ready)
+                            args.profile, args.parallel_ready, args.original_request,
+                            args.source_files, args.source_refs)
         elif args.action == "list":
             result = {"packages": list_packages(args.project)}
         else:

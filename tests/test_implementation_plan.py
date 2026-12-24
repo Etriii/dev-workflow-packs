@@ -1092,6 +1092,140 @@ class PackageStoreTests(unittest.TestCase):
         prompt.write_text(prompt.read_text() + "\n```text\nfeat: invent a commit\n```\n", encoding="utf-8")
         self.assertTrue(any("needs a body" in e for e in store.inspect(package)["errors"]))
 
+    def test_original_request_and_supporting_sources_are_preserved_and_linkable(self):
+        self.initialize_commit()
+        external = tempfile.TemporaryDirectory(prefix="implementation-plan-ext-")
+        self.addCleanup(external.cleanup)
+        ext_root = Path(external.name)
+        req_draft = ext_root / "chat-request.md"
+        req_bytes = b"# Original request\n\nKeep the picker compact and preserve history.\n"
+        req_draft.write_bytes(req_bytes)
+        reviewed = ext_root / "reviewed-requirements.md"
+        reviewed.write_text("# Reviewed requirements\n\n[Archived PDF](../sources/abc/spec.pdf)\n", encoding="utf-8")
+        pdf_a = ext_root / "a" / "spec.pdf"
+        pdf_a.parent.mkdir()
+        pdf_a_bytes = b"%PDF-1.4\nfirst spec\n%%EOF\n"
+        pdf_a.write_bytes(pdf_a_bytes)
+        pdf_b = ext_root / "b" / "spec.pdf"
+        pdf_b.parent.mkdir()
+        pdf_b_bytes = b"%PDF-1.4\nsecond spec\n%%EOF\n"
+        pdf_b.write_bytes(pdf_b_bytes)
+        repo_doc = self.root / "docs" / "contract.md"
+        repo_doc.parent.mkdir()
+        repo_doc.write_text("# Repo contract\n", encoding="utf-8")
+        self.git("add", "docs/contract.md")
+        self.git("commit", "-qm", "docs: add contract reference")
+        head = self.git("rev-parse", "HEAD")
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(store.main([
+                "start", "--project", str(self.root), "--feature", "Source grounding",
+                "--source-plan", str(reviewed),
+                "--original-request", str(req_draft),
+                "--source-file", str(pdf_a),
+                "--source-file", str(pdf_b),
+                "--source-file", str(pdf_a),
+                "--source-ref", str(repo_doc),
+            ]), 0)
+        package = Path(json.loads(output.getvalue())["package"])
+        self.save_balanced(package)
+        data = json.loads((package / ".package.json").read_text(encoding="utf-8"))
+        entries = data["sources"]
+        self.assertEqual([e["kind"] for e in entries], ["original_request", "snapshot", "snapshot", "repo_ref"])
+        self.assertEqual(entries[0]["stored"], "sources/ORIGINAL_REQUEST.md")
+        self.assertNotIn("original_path", entries[0])
+        self.assertEqual((package / "sources/ORIGINAL_REQUEST.md").read_bytes(), req_bytes)
+        self.assertEqual(entries[1]["stored"], "sources/spec.pdf")
+        self.assertEqual(entries[1]["original_path"], str(pdf_a.resolve()))
+        self.assertEqual((package / entries[1]["stored"]).read_bytes(), pdf_a_bytes)
+        self.assertNotEqual(entries[2]["stored"], entries[1]["stored"])
+        self.assertTrue(entries[2]["stored"].startswith("sources/spec-"))
+        self.assertEqual((package / entries[2]["stored"]).read_bytes(), pdf_b_bytes)
+        self.assertEqual(entries[3]["path"], "docs/contract.md")
+        self.assertEqual(entries[3]["commit"], head)
+        self.assertFalse((package / "sources/contract.md").exists())
+
+        prompt = package / "phase-01/PROMPT.md"
+        prompt.write_text(
+            prompt.read_text(encoding="utf-8") +
+            "\nSee [original request](../sources/ORIGINAL_REQUEST.md) and [spec](../sources/spec.pdf).\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(store.inspect(package)["errors"], [])
+
+        revised = Path(store.start(self.root, "Ignored", previous=package)["package"])
+        self.save_balanced(revised)
+        self.assertEqual((revised / "sources/ORIGINAL_REQUEST.md").read_bytes(), req_bytes)
+        self.assertEqual((revised / "sources/spec.pdf").read_bytes(), pdf_a_bytes)
+        self.assertEqual(store.inspect(revised)["errors"], [])
+
+        updated_req = ext_root / "updated-request.md"
+        updated_bytes = b"# Original request\n\nUpdated verbatim clarification.\n"
+        updated_req.write_bytes(updated_bytes)
+        revised_req = Path(store.start(self.root, "Ignored", previous=revised,
+                                       original_request=updated_req)["package"])
+        self.assertEqual((revised_req / "sources/ORIGINAL_REQUEST.md").read_bytes(), updated_bytes)
+        self.assertEqual((revised_req / "sources/spec.pdf").read_bytes(), pdf_a_bytes)
+
+        (package / "sources/spec.pdf").write_bytes(b"tampered")
+        self.assertTrue(any("differs from its recorded checksum" in err
+                            for err in store.inspect(package)["errors"]))
+        with self.assertRaisesRegex(ValueError, "differs from its checksum"):
+            store.start(self.root, "Ignored", previous=package)
+
+    def test_invalid_sources_and_out_of_repo_refs_stop_before_writes(self):
+        self.init_git()
+        external = tempfile.TemporaryDirectory(prefix="implementation-plan-ext-")
+        self.addCleanup(external.cleanup)
+        outside = Path(external.name) / "outside.md"
+        outside.write_text("# Outside\n", encoding="utf-8")
+        empty = Path(external.name) / "empty.txt"
+        empty.write_bytes(b"")
+        bad_utf8 = Path(external.name) / "bad-request.md"
+        bad_utf8.write_bytes(b"\xff\xfe")
+
+        for kwargs, pattern in (
+            ({"source_refs": [str(outside)]}, "inside the project repository"),
+            ({"source_refs": ["missing.md"]}, "does not exist"),
+            ({"source_files": [str(empty)]}, "empty"),
+            ({"source_files": [str(Path(external.name) / "missing.pdf")]}, "does not exist"),
+            ({"original_request": bad_utf8}, "UTF-8"),
+        ):
+            with self.subTest(kwargs=kwargs), self.assertRaisesRegex(ValueError, pattern):
+                store.start(self.root, "Invalid sources", **kwargs)
+            self.assertFalse((self.root / store.OUTPUT).exists())
+            self.assertFalse((self.root / ".gitignore").exists())
+
+    def test_source_file_named_original_request_does_not_overwrite_reserved_name(self):
+        external = tempfile.TemporaryDirectory(prefix="implementation-plan-ext-")
+        self.addCleanup(external.cleanup)
+        ext_root = Path(external.name)
+        clashing = ext_root / "ORIGINAL_REQUEST.md"
+        clashing.write_text("# External file with reserved name\n", encoding="utf-8")
+        package = Path(store.start(self.root, "Collision check", source_files=[clashing])["package"])
+        self.save_balanced(package)
+        entries = json.loads((package / ".package.json").read_text(encoding="utf-8"))["sources"]
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["kind"], "snapshot")
+        self.assertNotEqual(entries[0]["stored"], store.ORIGINAL_REQUEST)
+        self.assertTrue(entries[0]["stored"].startswith("sources/ORIGINAL_REQUEST-"))
+        self.assertEqual(store.inspect(package)["errors"], [])
+
+    def test_broken_source_link_and_legacy_absence_of_sources_are_handled(self):
+        package = Path(store.start(self.root, "Legacy sources")["package"])
+        self.save_balanced(package)
+        self.assertFalse((package / "sources").exists())
+        data = json.loads((package / ".package.json").read_text(encoding="utf-8"))
+        del data["sources"]
+        (package / ".package.json").write_text(json.dumps(data), encoding="utf-8")
+        self.assertEqual(store.inspect(package)["errors"], [])
+        revised = Path(store.start(self.root, "Ignored", previous=package)["package"])
+        self.assertNotIn("sources", json.loads((revised / ".package.json").read_text(encoding="utf-8")))
+        prompt = package / "phase-01/PROMPT.md"
+        prompt.write_text(prompt.read_text(encoding="utf-8") + "\n[missing](../sources/absent.pdf)\n", encoding="utf-8")
+        self.assertTrue(any("Broken local link" in err for err in store.inspect(package)["errors"]))
+
 
 if __name__ == "__main__":
     unittest.main()

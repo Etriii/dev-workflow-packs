@@ -4,7 +4,7 @@ Read only when light mode is selected. It reduces documentation and questions fo
 
 ## Output and questions
 
-Skip phase-sizing questions and use P01 only. A positive `--max-phases` remains an upper bound; it does not request extra tasks. Resolve material uncertainties and the chat/package choice, honoring answers already supplied. Chat output contains the compact plan directly. A saved light revision contains `.package.json`, `PLAN.md`, `ORIGINAL_PLAN.md`, and `SOURCE_DOCUMENT.pdf` only when supplied. No separate `prompts/`, status, handoff or commit-message document is required.
+Skip phase-sizing questions and use P01 only. A positive `--max-phases` remains an upper bound; it does not request extra tasks. Resolve material uncertainties and the chat/package choice, honoring answers already supplied. Chat output contains the compact plan directly. A saved light revision contains `.package.json`, `PLAN.md`, `ORIGINAL_PLAN.md`, `SOURCE_DOCUMENT.pdf` only when supplied, and optional `sources/` only when verbatim chat-request capture (`sources/ORIGINAL_REQUEST.md`) or external supporting files are supplied (with repo-relative references recorded in `.package.json` without duplicating tracked files; never archive raw pre-planning chat transcripts). No separate `prompts/`, status, handoff or commit-message document is required.
 
 Keep the original-source and safe-storage rules from SKILL.md. Reserve using the installed helper's internal `--profile light --phase-count 1`. Do not add profile fields to user-global config. Light conflicts with parallel modes except `off`.
 

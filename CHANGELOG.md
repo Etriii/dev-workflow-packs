@@ -2,6 +2,8 @@
 
 ## Unreleased collection 0.1.0
 
+- Add optional per-revision `sources/` storage to `implementation-plan` for verbatim chat-request capture (`sources/ORIGINAL_REQUEST.md` via `--original-request`), byte-preserved external supporting files (repeatable `--source-file` with original paths and SHA-256 checksums, including an archived PDF alongside a `request-review` Markdown handoff), and repository-relative reference records without file duplication (repeatable `--source-ref`), while preserving legacy packages and avoiding raw pre-planning chat transcripts.
+
 - Add Antigravity CLI (`antigravity-cli`) support across the Python recorded installer, `dev-packs` CLI, metadata validator, static skill checker, shared documentation, installation/uninstall guides, all 44 shipping skill READMEs, and chat-prefix instructions. Project scope shares `.agents/skills/` with Codex (deduplicated when selecting `--agent all`), user/global scope uses `.gemini/antigravity-cli/skills/` in Python/`dev-packs` and shares `.agents/skills/` in `npx skills@1.7.4`, and agent chat uses `/<skill-name>`.
 
 - Show a compact applied-filter overview above Excel Summary figures, with complete report-specific values in the Filters Applied sheet and verification of crowded and differing selections.
