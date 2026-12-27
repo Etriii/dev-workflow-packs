@@ -32,7 +32,7 @@ NAMES = {
     "investigate-first", "lean-build", "surgical-patch", "safe-refactor", "migration", "verify-and-stop",
     "report-builder", "change-report", "bug-investigation", "request-review", "clarify", "system-settings",
     "table-ux-review",
-    "ultimate-ui-ux", "ultimate-ui", "ultimate-ux", "ultimate-mobile",
+    "ultimate-ui-ux", "ultimate-ui", "ultimate-ux", "ultimate-mobile", "usability-audit",
 }
 
 
@@ -45,11 +45,13 @@ class CatalogTests(unittest.TestCase):
                 path = skill.path
                 metadata = catalog.validate_skill(path)
                 self.assertEqual(metadata["skill_id"], name)
-                expected_agents = [] if name in {"report-builder", "change-report", "bug-investigation", "request-review", "clarify", "system-settings", "implementation-plan", "table-ux-review", "ultimate-ui-ux", "ultimate-ui", "ultimate-ux", "ultimate-mobile"} else ["codex", "claude"]
+                expected_agents = [] if name in {"report-builder", "change-report", "bug-investigation", "request-review", "clarify", "system-settings", "implementation-plan", "table-ux-review", "ultimate-ui-ux", "ultimate-ui", "ultimate-ux", "ultimate-mobile", "usability-audit"} else ["codex", "claude"]
                 self.assertEqual(metadata["compatible_agents"], expected_agents)
                 expected_files = {"SKILL.md", "README.md", "metadata.toml"}
                 if name == "deep-critique":
                     expected_files |= {"scripts/report_store.py", "scripts/storage_io.py", "references/report-storage.md"}
+                elif name == "usability-audit":
+                    expected_files |= {"scripts/audit_surface.py", "scripts/audit_store.py", "references/rubric-and-workflow.md", "references/report-storage.md"}
                 elif name == "plan-review":
                     expected_files |= {"references/report-format.md"}
                 elif name == "report-builder":

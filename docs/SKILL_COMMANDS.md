@@ -1,6 +1,6 @@
 # Skill command guide
 
-Use this guide to choose a supported request and understand its effects. Every shipping skill is listed below; its linked README owns the complete user-facing command and option reference as well as installation. The directory currently contains 44 skills across both packs. These examples were checked against the corresponding instructions and documentation; they are not evidence of model or target-application execution.
+Use this guide to choose a supported request and understand its effects. Every shipping skill is listed below; its linked README owns the complete user-facing command and option reference as well as installation. The directory currently contains 45 skills across both packs. These examples were checked against the corresponding instructions and documentation; they are not evidence of model or target-application execution.
 
 ## Clarify review and planning decisions
 
@@ -137,6 +137,7 @@ A stack combines supported options or modes in one agent-chat request. It does n
 | Mobile | `$ultimate-mobile run --page /orders --skip-review Keep filter controls within the phone viewport.` | Apply that responsive fix and check desktop regressions. |
 | Deep Critique | `$deep-critique roast rate docs/design.md` | One sharp assessment with detailed scoring; mode order/duplicates do not multiply reports. |
 | Deep Critique alternatives | `$deep-critique review compare Proposal A vs Proposal B` | Review the supplied alternatives under common criteria; replace both example subjects. |
+| Usability Audit baseline | `$usability-audit --save` or `$usability-audit --compare --save` | Run the full quantitative usability audit and save an immutable baseline or before/after delta under `.usability-audit/`. |
 | Report Builder | `$report-builder build sales reports` | Discover/implement the named reporting scope with detailed content and verification. |
 | Ultimate QA | `$ultimate-qa run --client` | Intake, audit, plan and client preparation when prerequisites exist; no implementation or sending. |
 
@@ -185,6 +186,7 @@ Natural-language reviewers/helpers need the selected subject, files, acceptance 
 | [ultimate-ui](../packs/developer-skills/skills/ultimate-ui/README.md) | `$ultimate-ui Improve /orders and verify the changes.` | Inspect, improve and verify UI-only presentation in the established app. Formal review/previews are optional. |
 | [ultimate-ui-ux](../packs/developer-skills/skills/ultimate-ui-ux/README.md) | `$ultimate-ui-ux Improve all UI and UX in "D:\My App".` | Inspect all discovered app pages, implement justified improvements and verify; keep correct pages and record coverage/gaps. Replace the absolute application path. |
 | [ultimate-ux](../packs/developer-skills/skills/ultimate-ux/README.md) | `$ultimate-ux Review /checkout only. Do not edit.` | Optional UX-only review with findings and no edits. An improvement request instead implements and verifies by default. |
+| [usability-audit](../packs/developer-skills/skills/usability-audit/README.md) | `$usability-audit` | Runs a read-only quantitative usability audit (Normal User vs. Power User scores, first-5-minutes friction trace, command-shrinking matrix, per-README coverage, and CLI-vs-chat separation). `shrink` and `docs` narrow focus; `--save` persists an immutable `.usability-audit/` baseline; `--compare` diffs before/after metrics; `help` lists options without writing files. |
 | [verify-and-stop](../packs/developer-skills/skills/verify-and-stop/README.md) | `$verify-and-stop Verify the completed export behavior against its acceptance criteria and report remaining proof gaps.` | Expect acceptance results with exact checks/outcomes and remaining proof gaps. Failed checks produce a responsible issue and next action; the verification request does not authorize fixes or polish. |
 | [version-manager](../packs/developer-skills/skills/version-manager/README.md) | `$version-manager Compare the current plan with the proposed next version. Preview the mapping and decisions requiring revalidation before writing.` | Expect an old-to-new plan mapping, REUSE/REVALIDATE decisions and affected-file preview before transition consent. After consent, prior plans/evidence stay intact and the new version receives its own record. It does not execute the new plan. |
 

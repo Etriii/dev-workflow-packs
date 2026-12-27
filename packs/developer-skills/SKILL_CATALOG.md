@@ -27,6 +27,7 @@ Version 0.1.0; each stable skill ID equals its generic directory/frontmatter nam
 | [delivery-readiness](skills/delivery-readiness/README.md) | Configuration, rollout and delivery evidence | Planning advisor |
 | [critical-review](skills/critical-review/README.md) | Substantiated challenges and simpler alternatives | Planning advisor |
 | [deep-critique](skills/deep-critique/README.md) | Generic assessment with ratings, combined modes and categorized immutable reports | Full critique |
+| [usability-audit](skills/usability-audit/README.md) | Quantitative usability scorecard, first-5-minutes friction trace, command-shrinking matrix and README/CLI doc parity | Full audit (chat only) |
 | [prompt-intake](skills/prompt-intake/README.md) | Prompt analysis with recommended choices, versioned question files, continuation and next-action hints | Intake before execution |
 | [investigate-first](skills/investigate-first/README.md) | Evidence-led diagnosis before code changes | Task helper |
 | [lean-build](skills/lean-build/README.md) | Bounded feature implementation through existing owners | Task helper |

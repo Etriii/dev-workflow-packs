@@ -1,6 +1,6 @@
 # Developer Skills pack
 
-Thirty-five independent skills for prompt intake, implementation packages, planning, UI/UX and mobile review, reports, system settings, implementation, generic critique, development reviews, delivery checks and handoff. Each README and metadata file is included in the payload manifest. No private runner, Docker or API key is required. The Python installer works offline once the source is downloaded.
+Thirty-six independent skills for prompt intake, implementation packages, planning, UI/UX and mobile review, reports, system settings, implementation, generic critique, usability audits, development reviews, delivery checks and handoff. Each README and metadata file is included in the payload manifest. No private runner, Docker or API key is required. The Python installer works offline once the source is downloaded.
 
 This pack belongs to [Dev Workflow Packs](../../README.md). Each skill has its own README with installation, usage and prerequisites.
 
@@ -39,7 +39,7 @@ python tools/install_skills.py --pack developer-skills --agent all --project "D:
 python tools/install_skills.py --pack developer-skills --agent all --project "D:\My App" --bundle essential
 ```
 
-Essential contains plan-review, blocker-check, phase-handoff and completion-check. Use `--skills blocker-check` for one or `--bundle all` explicitly for all 35. Installation executes no skill. The pack-local `tools/install_skills.py` is an entry point to the same collection tool.
+Essential contains plan-review, blocker-check, phase-handoff and completion-check. Use `--skills blocker-check` for one or `--bundle all` explicitly for all 36. Installation executes no skill. The pack-local `tools/install_skills.py` is an entry point to the same collection tool.
 
 The [installation guide](../../INSTALL.md) covers user scope, integrity, matching-copy adoption, backup replacement and recovery. The [removal guide](../../UNINSTALL.md) gives tracked uninstall/reinstall commands. Completed changing operations create scoped Markdown history; removal preserves records and content backups.
 
@@ -82,6 +82,7 @@ Read [SKILL_CATALOG.md](SKILL_CATALOG.md) for selection and [docs/SKILL_STANDARD
 | [ultimate-ui](skills/ultimate-ui/README.md) | Review and improve visual presentation while preserving task flows. |
 | [ultimate-ux](skills/ultimate-ux/README.md) | Review and improve navigation and task flows while preserving visual identity. |
 | [ultimate-mobile](skills/ultimate-mobile/README.md) | Review and improve mobile web headers, filters, dialogs and journeys with desktop regression checks. |
+| [usability-audit](skills/usability-audit/README.md) | Truthfully rate usability with hard statistics, shrink complex commands, and audit README/CLI doc parity. |
 | [verify-and-stop](skills/verify-and-stop/README.md) | Verify acceptance conditions without adding implementation scope. |
 | [version-manager](skills/version-manager/README.md) | Plan and record a development-plan version transition while preserving accepted history. |
 

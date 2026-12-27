@@ -28,6 +28,7 @@ Challenge assumptions and assess the soundness, feasibility and complexity of pr
 |---|---|---|
 | [critical-review](packs/developer-skills/skills/critical-review/README.md) | Challenge unsupported assumptions and complexity using concrete failure paths and simpler alternatives. | `developer-skills` |
 | [deep-critique](packs/developer-skills/skills/deep-critique/README.md) | Full generic critique and ratings with combined modes and categorized reports that preserve earlier runs. | `developer-skills` |
+| [usability-audit](packs/developer-skills/skills/usability-audit/README.md) | Truthfully rate usability with hard statistics, trace first-5-minutes friction, shrink complex commands, and audit README/CLI doc parity. | `developer-skills` |
 
 ## Engineering reviews
 
